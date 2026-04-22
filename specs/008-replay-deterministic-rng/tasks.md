@@ -18,7 +18,7 @@
 
 ## Path Conventions
 
-Primary code lives under **`sopwith3/src/`** (see `plan.md`). Scripts: **`sopwith3/scripts/replay/run-tests.ps1`** (unit tests only), **`tools/run-rng-parity.ps1`**, future **`run-golden-tapes.ps1`** (or extended runner — **T021**). Feature evidence under **`specs/008-replay-deterministic-rng/`**.
+Primary code lives under **`sopwith3/src/`** (see `plan.md`). Scripts: **`sopwith3/scripts/replay/run-tests.ps1`** (unit tests only), **`tools/run-rng-parity.ps1`**, **`sopwith3/scripts/replay/run-golden-tapes.ps1`** (engine golden tapes — **T021**). Feature evidence under **`specs/008-replay-deterministic-rng/`**.
 
 ---
 
@@ -26,8 +26,8 @@ Primary code lives under **`sopwith3/src/`** (see `plan.md`). Scripts: **`sopwit
 
 **Purpose**: Align on gates and capture baselines before code changes.
 
-- [ ] T001 Read `specs/008-replay-deterministic-rng/plan.md` and `specs/008-replay-deterministic-rng/spec.md` for FR-003 acceptance (C++ repeatability, optional harness parity only).
-- [ ] T002 [P] Run `tools/run-rng-parity.ps1` from repository root and save console output to `specs/008-replay-deterministic-rng/evidence-baseline-rng-parity.txt`.
+- [X] T001 Read `specs/008-replay-deterministic-rng/plan.md` and `specs/008-replay-deterministic-rng/spec.md` for FR-003 acceptance (C++ repeatability, optional harness parity only).
+- [X] T002 [P] Run `tools/run-rng-parity.ps1` from repository root and save console output to `specs/008-replay-deterministic-rng/evidence-baseline-rng-parity.txt`.
 
 ---
 
@@ -35,9 +35,9 @@ Primary code lives under **`sopwith3/src/`** (see `plan.md`). Scripts: **`sopwit
 
 **Purpose**: Inventory all RNG surfaces and prove replay tests green **before** migration slices. **No user story implementation should start before this checkpoint.**
 
-- [ ] T003 Create `specs/008-replay-deterministic-rng/evidence-rng-inventory.md` documenting all matches from searching `sopwith3/src/**/*.cpp` and `sopwith3/src/**/*.h` for `rand(`, `srand`, `random_shuffle`, `#include <random>`, and related non-portable RNG APIs.
-- [ ] T004 Tag each row in `evidence-rng-inventory.md` as **In-scope simulation/replay**, **Deferred** (e.g., multiplayer-only), or **Resolved/N/A** with one-line rationale referencing FR-005/FR-006.
-- [ ] T005 Run `sopwith3/scripts/replay/run-tests.ps1` and save log to `specs/008-replay-deterministic-rng/evidence-baseline-replay-tests.txt`.
+- [X] T003 Create `specs/008-replay-deterministic-rng/evidence-rng-inventory.md` documenting all matches from searching `sopwith3/src/**/*.cpp` and `sopwith3/src/**/*.h` for `rand(`, `srand`, `random_shuffle`, `#include <random>`, and related non-portable RNG APIs.
+- [X] T004 Tag each row in `evidence-rng-inventory.md` as **In-scope simulation/replay**, **Deferred** (e.g., multiplayer-only), or **Resolved/N/A** with one-line rationale referencing FR-005/FR-006.
+- [X] T005 Run `sopwith3/scripts/replay/run-tests.ps1` and save log to `specs/008-replay-deterministic-rng/evidence-baseline-replay-tests.txt`.
 
 **Checkpoint**: Inventory exists; baseline RNG parity + replay **unit** tests captured.
 
@@ -47,8 +47,8 @@ Primary code lives under **`sopwith3/src/`** (see `plan.md`). Scripts: **`sopwit
 
 **Purpose**: Document the **four** Phase 2B golden tapes and add **repeatability automation** for at least **`bomb.tape`** (quick check); optional expansion to **`bird.tape`**, **`computer.tape`**, **`full.tape`**.
 
-- [ ] T020 Update `specs/008-replay-deterministic-rng/quickstart.md` with a **Golden tapes** subsection: list **`bird.tape`**, **`bomb.tape`** (recommended quick smoke), **`computer.tape`**, **`full.tape`**; clarify that **`run-tests.ps1` does not run engine playback** on these files; point to `specs/003-phase2b-determinism-prereqs/quickstart.md` / `tools/README.md` for token conventions.
-- [ ] T021 Add **`sopwith3/scripts/replay/run-golden-tapes.ps1`** **or** extend **`sopwith3/scripts/replay/run-tests.ps1`** to: locate built **`sopwith3.exe`**, run **two** playback passes per tape from a configurable directory, compare raw bytes of emitted **`basename.<n>.sidecar`** pairs (or successive runs per repeatability procedure); **minimum requirement**: default **`bomb.tape`** only; **SKIP** with clear message when exe or tapes missing. *(Implementer chooses invoke flags per `docs/replay-usage.md`.)*
+- [X] T020 Update `specs/008-replay-deterministic-rng/quickstart.md` with a **Golden tapes** subsection: list **`bird.tape`**, **`bomb.tape`** (recommended quick smoke), **`computer.tape`**, **`full.tape`**; clarify that **`run-tests.ps1` does not run engine playback** on these files; point to `specs/003-phase2b-determinism-prereqs/quickstart.md` / `tools/README.md` for token conventions.
+- [X] T021 Add **`sopwith3/scripts/replay/run-golden-tapes.ps1`** **or** extend **`sopwith3/scripts/replay/run-tests.ps1`** to: locate built **`sopwith3.exe`**, run **two** playback passes per tape from a configurable directory, compare raw bytes of emitted **`basename.<n>.sidecar`** pairs (or successive runs per repeatability procedure); **minimum requirement**: default **`bomb.tape`** only; **SKIP** with clear message when exe or tapes missing. *(Implementer chooses invoke flags per `docs/replay-usage.md`.)*
 
 **Checkpoint**: Readers and CI know how to smoke golden tapes; automation exists for **`bomb.tape`** at minimum.
 
@@ -60,11 +60,11 @@ Primary code lives under **`sopwith3/src/`** (see `plan.md`). Scripts: **`sopwit
 
 **Independent Test**: Same replay inputs → run twice → raw artifact files identical (hash or binary compare).
 
-- [ ] T006 [US1] Refactor `sopwith3/src/sopwith.cpp` so replay-deterministic / playback paths initialize and advance **`randv`** only per portable policy (`specs/003-phase2b-determinism-prereqs/rng-core-contract.md`); remove any mixing of libc `srand`/`rand` on replay-visible modes per inventory.
-- [ ] T007 [P] [US1] Fix in-scope RNG usage in `sopwith3/src/plane.cpp`, `sopwith3/src/bomb.cpp`, and `sopwith3/src/target.cpp` per `evidence-rng-inventory.md` so explosion/branch randomness stays on the **`randv`** stream and contract order.
-- [ ] T008 [P] [US1] Verify and, if needed, fix `sopwith3/src/soundsys.cpp` so **SOUND_PRIORITY_PLANE_TROUBLED** selection uses only `randv` bits (no `rand()`).
-- [ ] T009 [US1] Align `sopwith3/src/object.cpp` **`randv`** legacy update and v2 explosion-type paths with documented consume/update order; resolve any inventory-flagged divergence from `rng-core-contract.md`.
-- [ ] T010 [US1] Produce `specs/008-replay-deterministic-rng/evidence-repeatability.md` documenting **two successive C++ runs** with identical inputs on one machine yielding **identical raw bytes** for agreed in-scope sidecars; **include at least `bomb.tape`** (quick) and, when feasible, the full set **`bird.tape`**, **`computer.tape`**, **`full.tape`** (exact CLI + paths recorded; align with **T020**/**T021**).
+- [X] T006 [US1] Refactor `sopwith3/src/sopwith.cpp` so replay-deterministic / playback paths initialize and advance **`randv`** only per portable policy (`specs/003-phase2b-determinism-prereqs/rng-core-contract.md`); remove any mixing of libc `srand`/`rand` on replay-visible modes per inventory.
+- [X] T007 [P] [US1] Fix in-scope RNG usage in `sopwith3/src/plane.cpp`, `sopwith3/src/bomb.cpp`, and `sopwith3/src/target.cpp` per `evidence-rng-inventory.md` so explosion/branch randomness stays on the **`randv`** stream and contract order.
+- [X] T008 [P] [US1] Verify and, if needed, fix `sopwith3/src/soundsys.cpp` so **SOUND_PRIORITY_PLANE_TROUBLED** selection uses only `randv` bits (no `rand()`).
+- [X] T009 [US1] Align `sopwith3/src/object.cpp` **`randv`** legacy update and v2 explosion-type paths with documented consume/update order; resolve any inventory-flagged divergence from `rng-core-contract.md`.
+- [X] T010 [US1] Produce `specs/008-replay-deterministic-rng/evidence-repeatability.md` documenting **two successive C++ runs** with identical inputs on one machine yielding **identical raw bytes** for agreed in-scope sidecars; **include at least `bomb.tape`** (quick) and, when feasible, the full set **`bird.tape`**, **`computer.tape`**, **`full.tape`** (exact CLI + paths recorded; align with **T020**/**T021**).
 
 **Checkpoint**: US1 satisfied when repeatability evidence exists and FR-003 gate is met for catalog scenarios.
 
@@ -76,10 +76,10 @@ Primary code lives under **`sopwith3/src/`** (see `plan.md`). Scripts: **`sopwit
 
 **Independent Test**: After each slice, same verification scripts pass; `evidence-migration-slices.md` shows slice boundary and proof.
 
-- [ ] T011 [US2] Create `specs/008-replay-deterministic-rng/evidence-migration-slices.md` and define **Slice 1** scope (file list + hypothesis) from remaining **open** in-scope inventory rows.
-- [ ] T012 [US2] Implement **Slice 1** (code changes in identified paths under `sopwith3/src/`); append pass logs from `sopwith3/scripts/replay/run-tests.ps1` and `tools/run-rng-parity.ps1` to `evidence-migration-slices.md`.
-- [ ] T013 [US2] Implement **Slice 2** next bounded surface (e.g., additional cpp/h from inventory); re-run both scripts; update `evidence-migration-slices.md` and mark rows **Resolved** in `evidence-rng-inventory.md`.
-- [ ] T014 [US2] If `sopwith3/src/hawknl/network.h` or `sopwith3/src/libnet/network.h` **`random_shuffle`** is classified **in-scope**, replace with deterministic ordering keyed by portable state; if **deferred**, leave code but move justification to `evidence-deferred-rng.md` (coordinate with Phase 5).
+- [X] T011 [US2] Create `specs/008-replay-deterministic-rng/evidence-migration-slices.md` and define **Slice 1** scope (file list + hypothesis) from remaining **open** in-scope inventory rows.
+- [X] T012 [US2] Implement **Slice 1** (code changes in identified paths under `sopwith3/src/`); append pass logs from `sopwith3/scripts/replay/run-tests.ps1` and `tools/run-rng-parity.ps1` to `evidence-migration-slices.md`.
+- [X] T013 [US2] Implement **Slice 2** next bounded surface (e.g., additional cpp/h from inventory); re-run both scripts; update `evidence-migration-slices.md` and mark rows **Resolved** in `evidence-rng-inventory.md`.
+- [X] T014 [US2] If `sopwith3/src/hawknl/network.h` or `sopwith3/src/libnet/network.h` **`random_shuffle`** is classified **in-scope**, replace with deterministic ordering keyed by portable state; if **deferred**, leave code but move justification to `evidence-deferred-rng.md` (coordinate with Phase 5).
 
 **Checkpoint**: No open **in-scope** inventory rows without documented rationale; migration evidence complete.
 
@@ -91,8 +91,8 @@ Primary code lives under **`sopwith3/src/`** (see `plan.md`). Scripts: **`sopwit
 
 **Independent Test**: Reader can tell what stays deferred until artifact-byte proof and how scope expands.
 
-- [ ] T015 [US3] Create `specs/008-replay-deterministic-rng/evidence-deferred-rng.md` listing deferred categories (e.g., multiplayer shuffle, cosmetic/audio-only) and **promotion** criterion (artifact-level proof of coupling to replay bytes).
-- [ ] T016 [US3] Add a short pointer in `specs/008-replay-deterministic-rng/contracts/simulation-determinism-rng-contract.md` §4 **Scope boundaries** linking to `evidence-deferred-rng.md`.
+- [X] T015 [US3] Create `specs/008-replay-deterministic-rng/evidence-deferred-rng.md` listing deferred categories (e.g., multiplayer shuffle, cosmetic/audio-only) and **promotion** criterion (artifact-level proof of coupling to replay bytes).
+- [X] T016 [US3] Add a short pointer in `specs/008-replay-deterministic-rng/contracts/simulation-determinism-rng-contract.md` §4 **Scope boundaries** linking to `evidence-deferred-rng.md`.
 
 **Checkpoint**: Deferred randomness explicitly documented; contract cross-linked.
 
@@ -102,9 +102,9 @@ Primary code lives under **`sopwith3/src/`** (see `plan.md`). Scripts: **`sopwit
 
 **Purpose**: Maintainer-ready docs and final validation.
 
-- [ ] T017 [P] Refresh `specs/008-replay-deterministic-rng/quickstart.md` with final repeatability commands and log file locations from `evidence-repeatability.md` and `evidence-migration-slices.md`.
-- [ ] T018 [P] If `rng-core-contract.md` harness semantics or `sopwith3/tools/rng_parity_tool.cpp` outputs change, update `tools/csharp/RngParityHarness` (or sibling) so `tools/run-rng-parity.ps1` stays byte-green.
-- [ ] T019 Execute the full validation sequence in updated `quickstart.md` (replay tests + RNG parity + repeatability spot-check) and add a one-paragraph summary to `evidence-migration-slices.md` or `evidence-repeatability.md`.
+- [X] T017 [P] Refresh `specs/008-replay-deterministic-rng/quickstart.md` with final repeatability commands and log file locations from `evidence-repeatability.md` and `evidence-migration-slices.md`.
+- [X] T018 [P] If `rng-core-contract.md` harness semantics or `sopwith3/tools/rng_parity_tool.cpp` outputs change, update `tools/csharp/RngParityHarness` (or sibling) so `tools/run-rng-parity.ps1` stays byte-green.
+- [X] T019 Execute the full validation sequence in updated `quickstart.md` (replay tests + RNG parity + repeatability spot-check) and add a one-paragraph summary to `evidence-migration-slices.md` or `evidence-repeatability.md`.
 
 ---
 

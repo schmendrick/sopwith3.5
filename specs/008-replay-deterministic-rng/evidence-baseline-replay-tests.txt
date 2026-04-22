@@ -1,0 +1,11 @@
+[PASS] test_replay_parser
+[PASS] test_artifact_generation
+[PASS] test_artifact_repeatability
+[PASS] test_schema_mismatch
+[PASS] test_missing_required_row
+[PASS] test_first_divergence
+[PASS] test_truncation_policy
+[PASS] test_scope_baseline_singleplayer
+[PASS] test_replay_paths
+[PASS] replay-compare basename (>2 sidecars exits non-zero)
+Replay tests complete: 10 passed, 0 failed.

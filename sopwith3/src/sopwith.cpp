@@ -415,6 +415,10 @@ void run()
     speed=15;
   #endif
   #endif
+  /* Portable RNG policy (replay / FR-003): simulation draws use global randv only — seeded from the
+     normalized replay token when -h/-v are active (see seed_from_replay_token), otherwise wall clock for
+     non-replay runs. Playback overwrites randv from the tape header in inithistory(). Do not call
+     libc rand/srand on replay-visible paths; see specs/008-replay-deterministic-rng/evidence-rng-inventory.md */
   if (replay_validation_active()) {
     const std::string seedToken=!playbackfilename.empty() ? playbackfilename : recordfilename;
     randv=seed_from_replay_token(seedToken);

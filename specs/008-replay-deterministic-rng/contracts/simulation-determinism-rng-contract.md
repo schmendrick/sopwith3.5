@@ -34,6 +34,8 @@ Unless isolated such that outputs **cannot** reach in-scope replay artifacts:
 - **In scope**: Code that can change **logical simulation** or **replay sidecar / agreed artifact bytes** for single-player baseline replay.
 - **Deferred by default**: Presentation-only effects, purely cosmetic variation, and **multiplayer networking** paths that do not affect single-player replay artifacts — until proven otherwise.
 
+**Deferred registry**: Enumerated categories and promotion rules live in [`../evidence-deferred-rng.md`](../evidence-deferred-rng.md).
+
 ## 5) Verification expectations
 
 - **Regression**: Existing Phase 2B RNG parity harnesses remain valid references for arithmetic identity.
