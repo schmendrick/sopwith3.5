@@ -10,9 +10,9 @@
 - Builds produce `sopwith3` / test binaries needed for replay and parity scripts.
 - For **repeatability**, compare **two C++ runs** on the **same machine** (same inputs → same artifact bytes).
 
-## 1. Replay contract unit tests
+## 1. Replay library unit tests *(not golden tapes)*
 
-From repo layout used by the project (see `sopwith3/scripts/replay/run-tests.ps1`):
+`sopwith3/scripts/replay/run-tests.ps1` builds and runs **C++ tests** for replay parsing, artifact layout, compare helpers, etc. It does **not** start **`sopwith3.exe`** or replay the **golden binary tapes** listed below—that automation is tracked as a **gap** in **`tasks.md`** (**T021**: `run-golden-tapes.ps1` or extend `run-tests.ps1`).
 
 ```powershell
 # Typical: run from sopwith3 package root where scripts live
@@ -21,6 +21,19 @@ cd sopwith3
 ```
 
 Fix compile/link prerequisites per script comments if object files are missing.
+
+### Golden tapes (Phase 2B fixture set)
+
+Normative single-player tapes for determinism / repeatability work (see also `specs/003-phase2b-determinism-prereqs/`):
+
+| Tape | Role |
+|------|------|
+| **`bomb.tape`** | **Quick smoke** — explosion / blast-related paths |
+| **`bird.tape`** | Flock / object-order-sensitive paths |
+| **`computer.tape`** | Vs-computer AI paths |
+| **`full.tape`** | Broad coverage |
+
+Place tapes where your playback token resolves (same directory as **`sopwith3.exe`** or path your `-v` token uses). For **FR-003** repeatability: run **two** playbacks with the same tape and compare raw **`basename.<n>.sidecar`** bytes (see `specs/001-baseline-replay-verification/contracts/replay-verification-contract.md`).
 
 ## 2. Phase 2B RNG parity (arithmetic / stream contract)
 

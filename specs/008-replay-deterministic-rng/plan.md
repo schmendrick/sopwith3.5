@@ -16,7 +16,7 @@
 **Language/Version**: C++ (Sopwith 3.5 `sopwith3` sources, MSYS2 MinGW64), C# parity harnesses (`tools/csharp/*`, `net10.0`)  
 **Primary Dependencies**: SDL 1.2 baseline build; existing replay sidecar pipeline (`replay_contract`, `replay_validate`, `replay_paths`); Phase 2B RNG parity tools (`rng_parity_tool`, `RngParityHarness`)  
 **Storage**: UTF-8 sidecars and stdout parity artifacts under maintainer workflows; tape binaries per replay token normalization  
-**Testing**: `sopwith3/scripts/replay/run-tests.ps1`, replay unit tests under `sopwith3/tests/replay/`, RNG parity PowerShell runners (`tools/run-rng-parity.ps1`), optional gameplay parity harness where surfaces overlap  
+**Testing**: `sopwith3/scripts/replay/run-tests.ps1` (replay **library** unit tests only—does **not** drive golden **`*.tape`** playback); **`tools/run-rng-parity.ps1`**; golden tape repeatability (**`bird.tape`**, **`bomb.tape`** quick smoke, **`computer.tape`**, **`full.tape`**) — script integration pending per **`tasks.md`** Phase **2b**  
 **Target Platform**: Windows 11 + MSYS2 (canonical maintainer path per constitution); same-machine **C++ repeatability** for artifact acceptance  
 **Project Type**: native game/simulation codebase + CLI/test harnesses + managed parity tools in one repo  
 **Performance Goals**: Parity and replay regression suites remain “routine local verification” time (no hard numeric SLA — avoid RNG refactor hot paths unnecessary allocation)  
