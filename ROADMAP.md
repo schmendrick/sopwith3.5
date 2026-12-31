@@ -55,12 +55,19 @@ All 18 recordings together reach 980 of the 1082 lines of game rules, the first 
 
 .NET 10, in this repository, no graphics or sound. It reads a `.tape` and writes a `.sidecar`. Progress is measured as the first differing frame of each recording.
 
+Only the standard rules: no Author's Edition and no multiplayer. Keep the whole game state in one `Game` object with a step per frame, not in static fields. Apart from that, stay close to the functions and the order of the original.
+
 - [ ] **Frame 1 matches everywhere:** number types, ground, tape reader, dump writer, level setup, planes, targets, flocks, birds, oxen
 - [ ] **`bird` matches:** flight, crash, collisions, fragments, smoke. It has no bombs, bullets or enemy planes
+- [ ] **`brake` matches:** the brake and stalling
+- [ ] **`last-life` matches:** losing and the restart
 - [ ] **`bomb` matches:** bombs, craters, destroyed targets
-- [ ] **`full` matches:** bullets, winning, restart, and the go-home autopilot (`Plane::gohome`, `aim`, `doomed`), which the computer planes use too
-- [ ] **`computer` matches:** choosing targets, cruising, shooting
-- [ ] **The generated tapes match**
+- [ ] **`targets-level1` and `targets-level3` match:** targets that shoot, bullets, the player's gun
+- [ ] **`novice` matches:** the rules of novice mode
+- [ ] **`random-1` matches:** the go-home autopilot (`Plane::gohome`, `aim`, `doomed`), which the computer planes use too
+- [ ] **`full` matches:** winning and the bonus
+- [ ] **`computer` and `win-computer` match:** choosing targets, cruising, shooting
+- [ ] **The other random recordings match**
 - [ ] `check.ps1` also runs the C# version
 - [ ] Remove the random number comparison in `tools/`. It is a copy of the rules and mixes the formulas of both rule sets, so the recordings replace it
 
@@ -73,8 +80,14 @@ Traps:
 - `aim()` works on a copy of the plane (`Plane tempplane(*this)`). A C# reference would change the real plane.
 - Collision masks are chosen next to the sprites in `update()`, and the score bonus after a win is added in `restart()` between drawing calls. Both belong to the game logic.
 - `score` is a 16-bit number. More number rules are in `sopwith3/docs/rng-rules.md`.
-- The C++ code can read outside its arrays, for example `ground[x]` in `frag.cpp` before it checks `x`. C# throws there, so each case needs a guard. In `aim()`, `originalground[newx+8]` also feeds the steering, so there the replacement value matters.
+- The C++ code can read outside its arrays, for example `ground[x]` in `frag.cpp` before it checks `x`. C# throws there, so each case needs a guard. No recording gets there, also not in `aim()`, so none can prove a replacement value: pick one and write it down.
 - A bomb at the far right edge writes past the end of `ground`. The original is undefined there, so a difference is accepted.
+- `collided()` is a plain pixel test: some pixel is set in both masks. The lowest bit of a byte is its leftmost pixel. Write it that way.
+- Objects get their number in the constructor: a flock before its birds. The copy of the plane in `aim()` uses none.
+- The first frame after a restart has the same `framecounter` as the frame before, and the tape reader finds keys by `framecounter`.
+- Under the standard rules `randv` never changes after the start.
+- A game that has gone wrong can miss its quit key and never end, so stop at the end of the reference or at a frame limit.
+- In the dump, colours are palette numbers (31, 227, 178) and lines end with CR LF.
 - Keep the C++ compiler flags as they are. The code relies on integer overflow.
 
 ## 4. Make it playable
@@ -89,7 +102,7 @@ Traps:
 
 New features start here. Ideas go below until then.
 
-- **Multiplayer: decided, it belongs in the final product.** The C++ version here is built without a network library, so no recording can check it against the original. The C++ code still shows its rules (`gamemode==MULTIPLE`)
+- **Multiplayer: decided, it belongs in the final product.** The C++ version here is built without a network library. `getremotekeys()` in `network.cpp` is a stub that returns 0: a test version could read the other players' keys from a file and so make multiplayer references. That would check the rules (`gamemode==MULTIPLE`), not the network code. Not tried yet
 - Settable window size (a C++ version exists on the `extensions` branch)
 
 ## Out of scope

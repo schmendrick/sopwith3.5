@@ -94,7 +94,7 @@ Three pieces of code can never run in a normal game: wounded planes (only Author
 
 ## What I would change in step 3
 
-I left the step as it is. These are proposals.
+These proposals are now in the roadmap, with a finer order of the recordings.
 
 1. **Add the missing work.** The list has no task for targets that shoot or for novice mode. Both now have recordings.
 2. **Put small recordings before `full`.** `full` needs bullets, winning, restart and the autopilot at once, over 1120 frames. Better after `bomb`: `brake`, then `last-life` (restart, 358 frames), then `novice`, then the two `targets` ones, then `full`.
