@@ -7,9 +7,8 @@
 
   **Invocation (required)** — pass **-All** or **-Single** <target>:
 
-  - **-All** — runs the four Phase 2B fixtures: `bomb`, `bird`, `computer`, `full`.
-    `computer` uses **-c** (vs computer); the others use **-s** (single expert). All use **-i -q** as well.
-  - **-Single** <target> — runs one of: `bomb`, `bird`, `computer`, `full` with the same rules as -All.
+  - **-All** — runs every recording in tests/replay/recordings.csv, with the options from that list.
+  - **-Single** <target> — runs one of them.
 
   Run with **no arguments** to print usage. Optional: **-TapeDirectory** (defaults to current directory),
   **-RepoRoot**, **-ExePath**.
@@ -29,17 +28,19 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$GoldenTapes = @("bomb", "bird", "computer", "full")
+. (Join-Path $PSScriptRoot "recordings.ps1")
+$Recordings = @(Get-Recordings (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)))
+$GoldenTapes = @($Recordings | ForEach-Object { $_.Name })
 
 function Show-GoldenTapeHelp {
   Write-Host @"
-Golden tape repeatability (two runs, compare new sidecar pair; computer uses -c, others -s)
+Golden tape repeatability (two runs, compare new sidecar pair)
 
   .\run-golden-tapes.ps1 -All [-TapeDirectory <dir>]
-      Run bomb, bird, computer, full (missing .tape files are skipped).
+      Run every recording in tests/replay/recordings.csv (missing .tape files are skipped).
 
-  .\run-golden-tapes.ps1 -Single <bomb|bird|computer|full> [-TapeDirectory <dir>]
-      Run one fixture. `computer` is played with -c -i -q; others with -s -i -q.
+  .\run-golden-tapes.ps1 -Single <name> [-TapeDirectory <dir>]
+      Run one of them.
 
   .\run-golden-tapes.ps1 [-ExePath <path>] [-RepoRoot <path>]
       Optional overrides; -TapeDirectory defaults to the current directory.
@@ -53,10 +54,7 @@ Examples:
 
 function Get-ExtraArgsForToken {
   param([string] $Token)
-  if ($Token -eq "computer") {
-    return @("-c", "-i", "-q")
-  }
-  return @("-s", "-i", "-q")
+  return ($Recordings | Where-Object { $_.Name -eq $Token }).Options
 }
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path

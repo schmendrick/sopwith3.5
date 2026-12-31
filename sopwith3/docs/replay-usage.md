@@ -98,7 +98,9 @@ to wall-clock pacing differences between runs.
 
 ## Check all recordings
 
-From the repository root, `check.ps1` builds the game, runs the replay unit tests and compares `bomb`, `bird`, `computer` and `full` with the references in `sopwith3/tests/replay/golden`.
+From the repository root, `check.ps1` builds the game, runs the replay tests and compares every recording with its reference in `sopwith3/tests/replay/golden`.
+
+`sopwith3/tests/replay/recordings.csv` lists the recordings and the options each one needs (mode, level, rules). The tape stores only the seed and the keys, so a recording played with other options is a different game. Both the C++ check and the C# port read this list.
 
 It plays them without a window, sound or waiting. To do the same by hand, set these before starting the game with `-v`:
 
@@ -108,6 +110,6 @@ $env:SDL_AUDIODRIVER = "dummy"
 $env:SOPWITH_FIXED_STEP = "1"
 ```
 
-To watch a recording, start it without them: `.\sopwith3.exe --% -vbomb -s -i`. The `computer` recording needs `-c` instead of `-s`.
+To watch a recording, start it without them: `.\sopwith3.exe --% -vbomb -s -i`. Mode `computer` needs `-c` instead of `-s`, `novice` needs `-n`, and level 2 needs `-g2`.
 
 To renew a reference after an intended change, replace its `.sidecar.gz` with the gzipped new sidecar.

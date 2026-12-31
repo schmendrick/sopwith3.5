@@ -14,15 +14,11 @@ param([switch]$SkipBuild)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$recordings = @(
-  @{ Name = "bomb";     Mode = "-s" },
-  @{ Name = "bird";     Mode = "-s" },
-  @{ Name = "computer"; Mode = "-c" },
-  @{ Name = "full";     Mode = "-s" }
-)
 $timeoutMs = 60000
 
 $game = Join-Path $PSScriptRoot "sopwith3"
+. (Join-Path $game "scripts\replay\recordings.ps1")
+$recordings = @(Get-Recordings $game | ForEach-Object { @{ Name = $_.Name; Tape = $_.Tape; Options = $_.Options } })
 $golden = Join-Path $game "tests\replay\golden"
 $exe = Join-Path $game "sopwith3.exe"
 $compare = Join-Path $game "replay-compare.exe"
@@ -63,8 +59,8 @@ try {
   foreach ($r in $recordings) {
     $r.Dir = Join-Path $work $r.Name
     New-Item -ItemType Directory -Force -Path $r.Dir | Out-Null
-    Copy-Item (Join-Path $game "$($r.Name).tape") $r.Dir
-    $r.Process = Start-Process -FilePath $exe -ArgumentList "-v$($r.Name)", $r.Mode, "-i", "-q" `
+    Copy-Item $r.Tape (Join-Path $r.Dir "$($r.Name).tape")
+    $r.Process = Start-Process -FilePath $exe -ArgumentList (@("-v$($r.Name)") + $r.Options) `
       -WorkingDirectory $r.Dir -WindowStyle Hidden -PassThru
     $null = $r.Process.Handle  # keeps ExitCode readable after the process ends
   }

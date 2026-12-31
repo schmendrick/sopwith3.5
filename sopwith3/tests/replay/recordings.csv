@@ -1,0 +1,5 @@
+name,tape,mode,level,rules
+bomb,bomb.tape,single,0,standard
+bird,bird.tape,single,0,standard
+computer,computer.tape,computer,0,standard
+full,full.tape,single,0,standard
