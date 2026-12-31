@@ -114,6 +114,8 @@ From the repository root, `check.ps1` builds the game, runs the replay tests and
 
 `sopwith3/tests/replay/recordings.csv` lists the recordings and the options each one needs (mode, level, rules). The tape stores only the seed and the keys, so a recording played with other options is a different game. Both the C++ check and the C# port read this list.
 
+The recordings with an entry in the `bot` column were not played by a person. `sopwith3/scripts/replay/generate-tapes.ps1` makes them: a bot (`sopwith3/tools/tape_bot.cpp`) plays the real game in place of the keyboard, and the game records the tape. The same entry always gives the same tape, as long as the game rules stay the same. The script describes what each kind of bot does. After adding or changing one, write its reference with `check.ps1 -Renew <name>`.
+
 It plays them without a window, sound or waiting. To do the same by hand, set these before starting the game with `-v`:
 
 ```powershell

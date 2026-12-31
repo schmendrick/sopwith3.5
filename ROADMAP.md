@@ -38,7 +38,7 @@ This comes before any C#, so the dump format changes only once. The list is clos
 
 **Coverage**
 
-- [ ] Generate tapes with a script, all ending with the quit key. Targeted ones for what the four never reach: targets that shoot (needs level 1 or higher), the brake, losing the last life in a crash, novice mode, winning against the computer. Plus random ones that start from a valid take-off, because purely random keys mostly crash early
+- [x] Generate tapes with a script, all ending with the quit key. Targeted ones for what the four never reach: targets that shoot (needs level 1 or higher), the brake, losing the last life in a crash, novice mode, winning against the computer. Plus random ones that start from a valid take-off, because purely random keys mostly crash early
 - [ ] Measure line coverage of the game logic with gcov and list the unreached lines that matter here
 
 **Done when** every box above is ticked and `check.ps1` passes with the new references and the generated tapes.

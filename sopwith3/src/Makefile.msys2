@@ -39,7 +39,11 @@ REPLAY_COMPARE_OBJS := $(OBJDIR)/replay_compare_tool.o $(OBJDIR)/replay_paths.o 
 RNG_PARITY_BIN := ../rng-parity-cpp.exe
 RNG_PARITY_OBJS := $(OBJDIR)/rng_parity_tool.o $(OBJDIR)/replay_paths.o
 
-.PHONY: all clean copy-dlls replay-tests replay-compare rng-parity-cpp
+# The game with a bot instead of the keyboard. scripts/replay/generate-tapes.ps1 records tapes with it.
+TAPE_BOT_BIN := ../tape-bot.exe
+TAPE_BOT_OBJS := $(filter-out $(OBJDIR)/keyboard.o,$(OBJ)) $(OBJDIR)/tape_bot.o
+
+.PHONY: all clean copy-dlls replay-tests replay-compare rng-parity-cpp tape-bot
 
 all: $(BIN) $(POST_BUILD)
 
@@ -52,6 +56,11 @@ $(RNG_PARITY_BIN): $(RNG_PARITY_OBJS)
 	$(CXX) -o $@ $(RNG_PARITY_OBJS) -static-libgcc -static-libstdc++
 
 rng-parity-cpp: $(RNG_PARITY_BIN)
+
+$(TAPE_BOT_BIN): $(TAPE_BOT_OBJS)
+	$(CXX) -o $@ $(TAPE_BOT_OBJS) $(BACKEND_LIBS) -static-libgcc -static-libstdc++
+
+tape-bot: $(TAPE_BOT_BIN)
 
 $(BIN): $(OBJ)
 	$(CXX) -o $@ $(OBJ) $(BACKEND_LIBS) -static-libgcc -static-libstdc++
@@ -72,6 +81,10 @@ $(OBJDIR)/replay_compare_tool.o: ../tools/replay_compare_tool.cpp replay_compare
 $(OBJDIR)/rng_parity_tool.o: ../tools/rng_parity_tool.cpp replay_paths.h
 	$(MKDIR) $(dir $@)
 	$(CXX) $(BASE_CXXFLAGS) -I. -c $< -o $@
+
+$(OBJDIR)/tape_bot.o: ../tools/tape_bot.cpp
+	$(MKDIR) $(dir $@)
+	$(CXX) $(CXXFLAGS) -I. -c $< -o $@
 
 $(OBJDIR)/replay_paths.o: replay_paths.cpp replay_paths.h
 	$(MKDIR) $(dir $@)

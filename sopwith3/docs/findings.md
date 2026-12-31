@@ -26,3 +26,8 @@ copy .\short.1.sidecar .\short.1.check-a.sidecar
 .\replay-compare.exe .\short.1.check-a.sidecar .\short.2.sidecar
 ```
 *(Exact sidecar indices depend on what is already on disk; adjust copy/compare paths to match the two runs under test.)*
+
+## 2026-12-31
+
+- **Two frames share one `framecounter` after every restart:** `updateobjects()` does not count the frame in which the game restarts (last life lost, or level won). A tape finds its keys by `framecounter`, so a key that was first pressed in the first frame of the new game is played back one frame early.
+  - **Why this matters:** Nothing but the `keys` field of the dump differs, because the plane is gone in that frame. A C# tape reader has to do the same. In a dump, only `frame_index` numbers every frame differently.

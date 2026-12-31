@@ -12,13 +12,14 @@ function Get-GameOptions($Recording) {
   return $options + "-i", "-q"
 }
 
-# Name, Tape (full path) and Options (for the C++ game) of every recording.
+# Name, Tape (full path), Options (for the C++ game) and Bot (how it was generated, else empty) of every recording.
 function Get-Recordings([string]$GameDir) {
   foreach ($r in Import-Csv (Join-Path $GameDir "tests\replay\recordings.csv")) {
     [pscustomobject]@{
       Name    = $r.name
       Tape    = Join-Path $GameDir $r.tape
       Options = [string[]](Get-GameOptions $r)
+      Bot     = $r.bot
     }
   }
 }
