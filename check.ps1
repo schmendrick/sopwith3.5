@@ -88,9 +88,9 @@ try {
       Write-Host "[PASS] $($r.Name)"
     }
     else {
-      Write-Host "[FAIL] $($r.Name): differs from its reference (lhs = reference, rhs = this build)"
-      $detail = (& $compare $expected $actual) -join " "
-      Write-Host ("       " + $detail.Substring(0, [Math]::Min(600, $detail.Length)))
+      Write-Host "[FAIL] $($r.Name): differs from its reference (left = reference, right = this build)"
+      $detail = (& $compare $expected $actual) -join "`n       "
+      Write-Host ("       " + $detail)
       $failed++
     }
   }

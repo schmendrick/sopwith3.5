@@ -16,6 +16,15 @@ static void print_loaded_sidecars_stdout_line1(const std::vector<std::pair<int, 
   std::cout << "\n";
 }
 
+static int compare_and_print(const std::string& left, const std::string& right)
+{
+  const ReplayCompareResult result = replay_compare_files(left, right);
+  std::cout << (result.status == REPLAY_COMPARE_SAME ? "SAME: " :
+                result.status == REPLAY_COMPARE_DIFFERENT ? "DIFFERENT: " : "ERROR: ")
+            << result.message << "\n";
+  return result.status;
+}
+
 int main(int argc, char** argv)
 {
   if (argc != 2 && argc != 3) {
@@ -25,12 +34,7 @@ int main(int argc, char** argv)
   }
 
   if (argc == 3) {
-    ReplayCompareResult result = replay_compare_files(argv[1], argv[2]);
-    replay_compare_print_result(result);
-    if (result.status == REPLAY_COMPARE_SUCCESS) {
-      return 0;
-    }
-    return 1;
+    return compare_and_print(argv[1], argv[2]);
   }
 
   const std::string basename = argv[1];
@@ -44,12 +48,7 @@ int main(int argc, char** argv)
   print_loaded_sidecars_stdout_line1(list);
 
   if (list.size() == 2) {
-    ReplayCompareResult result = replay_compare_files(list[0].second, list[1].second);
-    replay_compare_print_result(result);
-    if (result.status == REPLAY_COMPARE_SUCCESS) {
-      return 0;
-    }
-    return 1;
+    return compare_and_print(list[0].second, list[1].second);
   }
 
   if (list.size() < 2) {

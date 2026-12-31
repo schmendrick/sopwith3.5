@@ -31,7 +31,7 @@ This comes before any C#, so the dump format changes only once. The list is clos
 
 **Tools**
 
-- [ ] Fix `replay-compare`: report the exact frame, object and field. It also reports success when the second file lacks only its last line
+- [x] Fix `replay-compare`: report the exact frame, object and field. It also reports success when the second file lacks only its last line
 - [ ] Add a test that a changed dump is caught and reported at the right place
 - [ ] Keep each recording's options (mode, level, rules) in one list that both versions use. The tape stores only the seed and the keys
 - [ ] Keep fixed-step mode on until the game exits. Today it ends with the tape, so the last frames run in real time
