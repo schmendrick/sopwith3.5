@@ -13,52 +13,6 @@ New-Item -ItemType Directory -Force -Path $binDir | Out-Null
 
 $testCases = @(
   @{
-    Name = "test_replay_parser"
-    Source = Join-Path $repoRoot "tests\replay\test_replay_parser.cpp"
-    ExtraObjects = @(
-      (Join-Path $srcDir "build\sdl\replay_contract.o"),
-      (Join-Path $srcDir "build\sdl\replay_ordering.o"),
-      (Join-Path $srcDir "build\sdl\replay_validate.o")
-    )
-    Args = @()
-  },
-  @{
-    Name = "test_artifact_generation"
-    Source = Join-Path $repoRoot "tests\replay\test_artifact_generation.cpp"
-    ExtraObjects = @(
-      (Join-Path $srcDir "build\sdl\replay_contract.o"),
-      (Join-Path $srcDir "build\sdl\replay_ordering.o"),
-      (Join-Path $srcDir "build\sdl\replay_parser.o")
-    )
-    Args = @()
-  },
-  @{
-    Name = "test_schema_mismatch"
-    Source = Join-Path $repoRoot "tests\replay\test_schema_mismatch.cpp"
-    ExtraObjects = @(
-      (Join-Path $srcDir "build\sdl\replay_validate.o"),
-      (Join-Path $srcDir "build\sdl\replay_contract.o")
-    )
-    Args = @()
-  },
-  @{
-    Name = "test_missing_required_row"
-    Source = Join-Path $repoRoot "tests\replay\test_missing_required_row.cpp"
-    ExtraObjects = @(
-      (Join-Path $srcDir "build\sdl\replay_validate.o"),
-      (Join-Path $srcDir "build\sdl\replay_contract.o")
-    )
-    Args = @()
-  },
-  @{
-    Name = "test_scope_baseline_singleplayer"
-    Source = Join-Path $repoRoot "tests\replay\test_scope_baseline_singleplayer.cpp"
-    ExtraObjects = @(
-      (Join-Path $srcDir "build\sdl\replay_verify.o")
-    )
-    Args = @()
-  },
-  @{
     Name = "test_replay_paths"
     Source = Join-Path $repoRoot "tests\replay\test_replay_paths.cpp"
     ExtraObjects = @(

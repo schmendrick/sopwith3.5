@@ -15,7 +15,7 @@
 
 - [x] Remove the spec-driven documentation, mock parity tools, three hollow tests and leftover debug logging. The old state is the git tag `pre-cleanup-2026-12-31`
 - [x] One command that builds, tests and checks all four recordings: `check.ps1`
-- [ ] Remove the five remaining hollow tests in `sopwith3/tests/replay`: `test_replay_parser`, `test_artifact_generation`, `test_schema_mismatch`, `test_missing_required_row`, `test_scope_baseline_singleplayer`. They only call helpers that neither the game nor `replay-compare` uses. Keep `test_replay_paths`
+- [x] Remove the five remaining hollow tests in `sopwith3/tests/replay`: `test_replay_parser`, `test_artifact_generation`, `test_schema_mismatch`, `test_missing_required_row`, `test_scope_baseline_singleplayer`. They only call helpers that neither the game nor `replay-compare` uses. Keep `test_replay_paths`
 - [ ] Remove those helpers too, after checking that nothing else needs them: `replay_validate`, `replay_parser`, `replay_ordering`, `replay_verify`, `replay_compare_structure`. Also take them out of `Makefile.msys2` and `run-tests.ps1`
 
 ## 2. Make the recordings trustworthy
