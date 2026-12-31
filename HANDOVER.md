@@ -130,7 +130,9 @@ How I know that picture and sound match: a temporary copy of the C++ game logged
 
 Recording works in both directions: the C++ game plays tapes from the C# version identically, also when a key changes in the frame after a restart.
 
-Not proven: how it feels to play, and how it sounds through real speakers. The joystick is missing.
+Both versions draw a picture every 109.8 ms on average. Felix played both side by side and found them the same.
+
+Not confirmed: how it sounds through real speakers. In one of three measured runs there was a single gap of half a second, cause unknown. The joystick is missing.
 
 ## Ideas for later
 

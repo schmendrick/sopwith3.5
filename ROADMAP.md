@@ -97,7 +97,7 @@ Traps:
 
 - [x] Choose the graphics, sound and input library: SDL3, see `csharp/DESIGN.md`
 - [x] Graphics, input, sound, menus (the joystick is still missing)
-- [ ] Same game speed, and the same one-frame key delay as the original. Tapes cannot prove either. Built in and measured, but only playing shows how it feels
+- [x] Same game speed, and the same one-frame key delay as the original. Tapes cannot prove either. Both versions draw a picture every 109.8 ms, and Felix played both and found them the same
 
 **Done when** a game recorded in C# replays identically in C++ with the same options, and it feels the same to play.
 
