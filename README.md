@@ -19,6 +19,7 @@ Another core goal of this project is to explore the practical potential of moder
 The goal is a faithful C# port that is proven against the C++ game by replaying recorded games and comparing every frame. New features come after that.
 
 - `ROADMAP.md`: the plan and where it stands
+- `csharp/`: the C# port, so far only the rules of the game, without graphics, sound and input
 - `sopwith3/docs/findings.md`: discoveries about the old code
 - `sopwith3/docs/replay-usage.md`: recording, playing back and comparing games
 - `sopwith3/docs/rng-rules.md`: random number and integer rules a port has to match
@@ -26,7 +27,7 @@ The goal is a faithful C# port that is proven against the C++ game by replaying 
 
 ## Check that everything still works
 
-Builds the game, runs the tests and compares all recorded games with their references, without opening a window:
+Builds the C++ game and the C# port, runs the tests, plays all recorded games with both and compares them with their references, without opening a window. Needs the .NET 10 SDK:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File check.ps1

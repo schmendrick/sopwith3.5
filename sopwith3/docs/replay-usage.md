@@ -110,7 +110,7 @@ One line per row, `KIND|key=value|...`, with Windows line ends. The first line i
 
 ## Check all recordings
 
-From the repository root, `check.ps1` builds the game, runs the replay tests and compares every recording with its reference in `sopwith3/tests/replay/golden`.
+From the repository root, `check.ps1` builds the game and its C# port, runs the replay tests, plays every recording with both and compares it with its reference in `sopwith3/tests/replay/golden`. It needs the .NET 10 SDK.
 
 `sopwith3/tests/replay/recordings.csv` lists the recordings and the options each one needs (mode, level, rules). The tape stores only the seed and the keys, so a recording played with other options is a different game. Both the C++ check and the C# port read this list.
 

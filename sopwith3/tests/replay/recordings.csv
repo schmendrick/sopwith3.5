@@ -17,3 +17,4 @@ random-5,tests/replay/tapes/random-5.tape,novice,1,standard,random:5:500
 random-6,tests/replay/tapes/random-6.tape,computer,3,standard,random:6:500
 random-7,tests/replay/tapes/random-7.tape,single,5,standard,random:7:500
 random-8,tests/replay/tapes/random-8.tape,computer,0,standard,random:8:500
+slope,tests/replay/tapes/slope.tape,computer,4,standard,win:539:200

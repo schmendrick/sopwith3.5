@@ -1,6 +1,6 @@
-# Handover: steps 1 and 2 of the roadmap
+# Handover: steps 1 to 3 of the roadmap
 
-As of 2026-12-31, branch `recordings` (made from `008-replay-deterministic-rng`), not pushed. Every box of steps 1 and 2 is ticked, and `check.ps1` passes with 18 recordings in about 12 seconds. Step 3 is not started: there is no C# yet.
+As of 2026-12-31, branch `recordings` (made from `008-replay-deterministic-rng`), not pushed. Steps 1 to 3 are done. `check.ps1` plays 19 recordings with the C++ game and with the C# port in about 15 seconds, and all are identical to their references. The sections below up to "Step 3" describe steps 1 and 2, when there were 18 recordings.
 
 ## Decided for step 3
 
@@ -104,6 +104,23 @@ These proposals are now in the roadmap, with a finer order of the recordings.
 6. **The random numbers are simpler than they look.** Under the standard rules `randv` never changes after the start. It only decides the types of fragments.
 7. **Change the trap about reading outside arrays.** No recording gets there, also not in `aim()`. So no recording can show whether a replacement value is right. Pick one and write it down.
 8. **Add three small traps:** colours in the dump are palette numbers (31, 227, 178), lines end with CR LF, and the first frame after a restart has the same `framecounter` as the frame before. The tape reader has to copy the last one.
+
+## Step 3: the C# port
+
+The rules of the game are in `csharp/Sopwith.Core`, without graphics, sound and input. `csharp/Sopwith.Replay` plays recordings with them and writes the same dumps as the C++ game.
+
+- **One `Game` object holds everything.** `Step(keys)` plays one frame. Nothing is static, so all recordings run at the same time in one program, in about half a second.
+- **The order of the original is kept,** but not its code line by line. Rules of Author's Edition and multiplayer are left out, and `rules=author` is refused.
+
+How I know it matches:
+
+1. All 19 recordings give the same dump, byte for byte.
+2. 120 new bot games were played in C++ first and then in C#, in all three modes and at levels 0 to 6. The first 48 showed one mistake, and after the fix all 120 match in every frame. They include flights without ammunition.
+3. Of 14 rules changed on purpose in C#, the recordings catch 11. One of the other three makes no difference. The other two are on the list of rules no recording reaches: the end of the levels at 6, and the order of two objects at the same position.
+
+**The mistake:** I had left out a check in the collision with the ground that looked like a shortcut. On steep slopes it is not. All 18 recordings passed without it, so I added one of the new games as the recording `slope`.
+
+**Values I had to choose,** because the original reads outside its arrays there and no recording gets there: beyond the ends of the map the ground is as high as at the end, craters stop at the end, and the victory picture stays at the last one.
 
 ## Ideas for later
 

@@ -46,6 +46,7 @@ All 18 recordings together reach 980 of the 1082 lines of game rules, the first 
 - Anything at the ends of the map: a bomb leaving it (`bomb.cpp:60`), a bullet or fragment flying out sideways (`bullet.cpp:50`, `frag.cpp:74`), the autopilot looking past the end (`aim()`, `plane.cpp:498`)
 - The last enemy target is destroyed while the player's own plane is down: a win after the crash (`player.cpp:90`), or a loss on the last life (`endgame()`, `sopwith.cpp:1245`, and `player.cpp:113`)
 - Firing without ammunition left (`plane.cpp:227`)
+- Two objects at exactly the same `x`, where the order of a target and something else decides (`sopwith.cpp:1027`)
 - Winning level 6, after which the level stays the same (`restart()`, `sopwith.cpp:1168`)
 - Going home while right above the runway but still too high to land (`plane.cpp:435`)
 
@@ -57,21 +58,23 @@ All 18 recordings together reach 980 of the 1082 lines of game rules, the first 
 
 Only the standard rules: no Author's Edition and no multiplayer. Keep the whole game state in one `Game` object with a step per frame, not in static fields. Apart from that, stay close to the functions and the order of the original.
 
-- [ ] **Frame 1 matches everywhere:** number types, ground, tape reader, dump writer, level setup, planes, targets, flocks, birds, oxen
-- [ ] **`bird` matches:** flight, crash, collisions, fragments, smoke. It has no bombs, bullets or enemy planes
-- [ ] **`brake` matches:** the brake and stalling
-- [ ] **`last-life` matches:** losing and the restart
-- [ ] **`bomb` matches:** bombs, craters, destroyed targets
-- [ ] **`targets-level1` and `targets-level3` match:** targets that shoot, bullets, the player's gun
-- [ ] **`novice` matches:** the rules of novice mode
-- [ ] **`random-1` matches:** the go-home autopilot (`Plane::gohome`, `aim`, `doomed`), which the computer planes use too
-- [ ] **`full` matches:** winning and the bonus
-- [ ] **`computer` and `win-computer` match:** choosing targets, cruising, shooting
-- [ ] **The other random recordings match**
-- [ ] `check.ps1` also runs the C# version
-- [ ] Remove the random number comparison in `tools/`. It is a copy of the rules and mixes the formulas of both rule sets, so the recordings replace it
+- [x] **Frame 1 matches everywhere:** number types, ground, tape reader, dump writer, level setup, planes, targets, flocks, birds, oxen
+- [x] **`bird` matches:** flight, crash, collisions, fragments, smoke. It has no bombs, bullets or enemy planes
+- [x] **`brake` matches:** the brake and stalling
+- [x] **`last-life` matches:** losing and the restart
+- [x] **`bomb` matches:** bombs, craters, destroyed targets
+- [x] **`targets-level1` and `targets-level3` match:** targets that shoot, bullets, the player's gun
+- [x] **`novice` matches:** the rules of novice mode
+- [x] **`random-1` matches:** the go-home autopilot (`Plane::gohome`, `aim`, `doomed`), which the computer planes use too
+- [x] **`full` matches:** winning and the bonus
+- [x] **`computer` and `win-computer` match:** choosing targets, cruising, shooting
+- [x] **The other random recordings match**
+- [x] `check.ps1` also runs the C# version
+- [x] Remove the random number comparison in `tools/`. It is a copy of the rules and mixes the formulas of both rule sets, so the recordings replace it
 
 **Done when** every recording and generated tape matches the C++ version on every frame.
+
+The port is in `csharp/`: `Sopwith.Core` has the rules, `Sopwith.Replay` plays the recordings. It also matches in 120 other games that a bot played in the C++ version. One of them showed a mistake that no recording caught, so it is now the recording `slope`.
 
 Traps:
 

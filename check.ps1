@@ -1,16 +1,17 @@
 <#
 .SYNOPSIS
-  Builds the game, runs the unit tests, replays every recorded game and compares it with its reference.
+  Builds the C++ game and the C# version, runs the unit tests, plays every recorded game with both and compares it with
+  its reference.
 
 .DESCRIPTION
   Recordings are played without a window or sound and as fast as possible, all at once, in a temp folder.
   A recording passes only if its state dump is byte-identical to sopwith3/tests/replay/golden/<name>.sidecar.gz.
 
 .PARAMETER SkipBuild
-  Use the existing sopwith3.exe and replay-compare.exe.
+  Use the existing sopwith3.exe, replay-compare.exe and Sopwith.Replay.exe.
 
 .PARAMETER Renew
-  Names of recordings whose reference is replaced by this build's dump. Only for an intended change of the dump.
+  Names of recordings whose reference is replaced by the dump of the C++ game. Only for an intended change of the dump.
 #>
 param([switch]$SkipBuild, [string[]]$Renew = @())
 
@@ -26,6 +27,7 @@ $recordings = @(Get-Recordings $game | ForEach-Object { @{ Name = $_.Name; Tape 
 $golden = Join-Path $game "tests\replay\golden"
 $exe = Join-Path $game "sopwith3.exe"
 $compare = Join-Path $game "replay-compare.exe"
+$port = Join-Path $PSScriptRoot "csharp\Sopwith.Replay"
 $failed = 0
 
 function Expand-Gzip([string]$Source, [string]$Target) {
@@ -40,6 +42,24 @@ function Compress-Gzip([string]$Source, [string]$Target) {
   $out = [IO.File]::Create($Target)
   $gz = New-Object IO.Compression.GZipStream($out, [IO.Compression.CompressionLevel]::Optimal)
   try { $in.CopyTo($gz) } finally { $gz.Dispose(); $out.Dispose(); $in.Dispose() }
+}
+
+# Reports whether a dump equals its reference. A changed rule can also keep a game from ever ending, so this compares even
+# what a stopped or failed run left behind.
+function Test-Dump([string]$Name, [string]$Actual, [string]$Expected, [string]$Problem) {
+  if (-not (Test-Path $Actual) -or -not (Test-Path $Expected)) {
+    Write-Host "[FAIL] ${Name}: $Problem no state dump, or no reference"
+    $script:failed++
+    return
+  }
+  if (-not $Problem -and (Get-FileHash $Actual).Hash -eq (Get-FileHash $Expected).Hash) {
+    Write-Host "[PASS] $Name"
+    return
+  }
+  if (-not $Problem) { $Problem = "differs from its reference" }
+  Write-Host "[FAIL] ${Name}: $Problem (left = reference, right = this build)"
+  Write-Host ("       " + ((& $compare $Expected $Actual) -join "`n       "))
+  $script:failed++
 }
 
 $msys = if ($env:MSYS2_ROOT) { $env:MSYS2_ROOT } else { "C:\msys64" }
@@ -57,6 +77,8 @@ try {
     # -B rebuilds everything: the Makefile does not track headers, so a normal build can test old code.
     try { & mingw32-make -B -j6 -s -f Makefile.msys2 all replay-compare } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] build"; exit 1 }
+    $messages = & dotnet build $port -c Release -v q --nologo
+    if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] C# build"; Write-Host ($messages -join "`n"); exit 1 }
     Write-Host "[PASS] build"
   }
 
@@ -88,27 +110,23 @@ try {
     }
     $actual = Join-Path $r.Dir "$($r.Name).1.sidecar"
     $reference = Join-Path $golden "$($r.Name).sidecar.gz"
+    $expected = Join-Path $r.Dir "expected.sidecar"
     if (-not $problem -and $Renew -contains $r.Name) {
       Compress-Gzip $actual $reference
+      Copy-Item $actual $expected
       Write-Host "[RENEWED] $($r.Name)"
       continue
     }
-    if (-not (Test-Path $actual) -or -not (Test-Path $reference)) {
-      Write-Host "[FAIL] $($r.Name): $problem no state dump, or no reference"
-      $failed++
-      continue
-    }
-    $expected = Join-Path $r.Dir "expected.sidecar"
-    Expand-Gzip $reference $expected
-    if (-not $problem -and (Get-FileHash $actual).Hash -eq (Get-FileHash $expected).Hash) {
-      Write-Host "[PASS] $($r.Name)"
-      continue
-    }
-    # A changed rule can also keep the game from ever ending, so compare even what a stopped or failed run left behind.
-    if (-not $problem) { $problem = "differs from its reference" }
-    Write-Host "[FAIL] $($r.Name): $problem (left = reference, right = this build)"
-    Write-Host ("       " + ((& $compare $expected $actual) -join "`n       "))
-    $failed++
+    if (Test-Path $reference) { Expand-Gzip $reference $expected }
+    Test-Dump $r.Name $actual $expected $problem
+  }
+
+  $dumps = Join-Path $work "csharp"
+  $messages = & (Join-Path $port "bin\Release\net10.0\Sopwith.Replay.exe") `
+    (Join-Path $game "tests\replay\recordings.csv") $dumps
+  if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] C#: $($messages -join "`n       ")"; $failed++ }
+  foreach ($r in $recordings) {
+    Test-Dump "$($r.Name) (C#)" (Join-Path $dumps "$($r.Name).sidecar") (Join-Path $r.Dir "expected.sidecar")
   }
 }
 finally {

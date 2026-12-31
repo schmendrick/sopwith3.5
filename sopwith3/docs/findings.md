@@ -45,3 +45,8 @@ copy .\short.1.sidecar .\short.1.check-a.sidecar
 - **`Plane::init()` reads `state` before anything has set it:** The constructor calls `init()`, which fills up the plane if `state` happens to be `CRASHED`. The constructor fills it up right afterwards anyway, so it makes no difference.
 
 - **Destroying the last target can still lose the game:** `endgame()` makes the player the loser if the plane is on its last life and already falling or crashed.
+
+- **A steep slope can be touched without a crash:** `checkcollisions()` compares a plane or bomb with the ground pixel by pixel only if the ground below its middle is close enough. On a steep slope, one side can already touch the ground while the middle is still too high. The object then goes on for another frame.
+  - **Why this matters:** The first check looks like a shortcut, but C# needs it too. The recording `slope` shows it.
+
+- **The victory pictures are read one too far:** `Plane::update()` uses picture `endcounter/ENDTIME` of four. If the player wins while the own plane is down, `endcounter` is 72 in the first frame, which gives a fifth picture. C# uses the fourth. No recording gets there.

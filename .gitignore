@@ -35,6 +35,6 @@ error
 /sopwith3/*.sidecar
 /sopwith3/*.rec.state.txt
 
-# Tools harness (.NET build outputs; any nested csproj under tools/csharp)
-tools/csharp/**/bin/
-tools/csharp/**/obj/
+# C# build outputs
+/csharp/**/bin/
+/csharp/**/obj/

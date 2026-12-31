@@ -24,5 +24,3 @@ An explosion creates several fragments, `i = 1, 1 + step, ...` up to 15. `x` and
 - C++ `long` is 32 bits here, so it maps to `int`, not `long`.
 - Use `unchecked`, with explicit casts to `short`, `ushort` and `uint` wherever C++ narrows.
 - Positions are 16.16 fixed point: a signed integer part and an unsigned 16-bit fraction. Adding two such numbers cuts the integer part to 16 bits; adding a plain `int` does not.
-
-`tools/run-rng-parity.ps1` compares a C++ and a C# version of the seed and `randv` arithmetic. Both are separate copies of these rules, not the game's own code.
