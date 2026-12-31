@@ -806,6 +806,8 @@ void initdifficulty()
 
 void mainloop()
 {
+  /* Decided once: playbackfilename is cleared when the tape ends, but the game still runs on until it exits. */
+  const bool fixedstep=use_fixed_step_validation();
   processtimerticks();
   while (true) {
     speedtick=0;
@@ -813,7 +815,7 @@ void mainloop()
       #ifdef DEBUG
       speed=0;
       #endif
-      if (use_fixed_step_validation())
+      if (fixedstep)
         speedtick=speed;
       else {
         do {
