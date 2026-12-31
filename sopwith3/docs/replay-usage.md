@@ -8,7 +8,7 @@ From `sopwith3` directory:
 sopwith3.exe -h<replay_token>
 ```
 
-`-h` **records** binary replay input history (see `sopwith.cpp` option parsing). The replay token is normalized to **`basename.tape`** for binary I/O: strip trailing **`.
+`-h` **records** binary replay input history (see `sopwith.cpp` option parsing). The replay token is normalized to **`basename.tape`** for binary I/O: strip trailing `.tape` or `.rec`, then append `.tape`.
 
 
 A text verification sidecar is written beside the tape as **`basename.<n>.sidecar`** (first run **`basename.1.sidecar`**; further runs allocate **`max(existing n)+1`** among `basename.*.sidecar` in that directory). Each file holds a full `SESSION` row plus one `FRAME_BEGIN`…`FRAME_END` block per simulated frame while the match is in progress.
@@ -75,7 +75,7 @@ mingw32-make -f Makefile.msys2 replay-compare
 powershell -File scripts/replay/verify-baseline.ps1 -LeftArtifact <a.sidecar> -RightArtifact <b.sidecar>
 ```
 
-**Basename shortcut** (single basename, no extension): discover **`basename.*.sidecar`** in the current directory, numeric sort by `n`. **Exactly two** matches ⇒ run one two-file compare. **More than two** ⇒ prints which files matched, exits non-zero — use **`replay-compare left right`** for the pair you care about (see `specs/001-baseline-replay-verification/spec.md`).
+**Basename shortcut** (single basename, no extension): discover **`basename.*.sidecar`** in the current directory, numeric sort by `n`. **Exactly two** matches ⇒ run one two-file compare. **More than two** ⇒ prints which files matched, exits non-zero — use **`replay-compare left right`** for the pair you care about.
 
 ```text
 .\replay-compare.exe short
@@ -91,35 +91,23 @@ same binary replay tape
 CLI-affecting options that appear in `SESSION`, and the same stretch of gameplay (artifact length and
 frame count change if one run exits earlier). The tape is the source of input history; the sidecar (the `basename.n.sidecar` file beside your `basename.tape`) is a
 derived trace for diffing and for future parity checks (for example a C# port replaying the same tape at
-logical-frame cadence). Checked-in golden artifacts are optional until serialization and repeatability are
-stable enough that two reference runs produce identical bytes under those controlled conditions.
+logical-frame cadence).
 
 Each `FRAME` row includes only `frame_index` (no timer remainder fields), so comparisons are not sensitive
 to wall-clock pacing differences between runs.
 
-## Visual Playback Validation
+## Check all recordings
 
-Use the smoke script to prepare visual verification:
+From the repository root, `check.ps1` builds the game, runs the replay unit tests and compares `bomb`, `bird`, `computer` and `full` with the references in `sopwith3/tests/replay/golden`.
 
-```text
-powershell -File scripts/replay/test-visual-playback.ps1 -ReplayFile <replay_file>
+It plays them without a window, sound or waiting. To do the same by hand, set these before starting the game with `-v`:
+
+```powershell
+$env:SDL_VIDEODRIVER = "dummy"
+$env:SDL_AUDIODRIVER = "dummy"
+$env:SOPWITH_FIXED_STEP = "1"
 ```
 
-For each validation run, confirm:
-- replay starts in visual mode
-- replay progresses without interruption
-- replay completes end-to-end
+To watch a recording, start it without them: `.\sopwith3.exe --% -vbomb -s -i`. The `computer` recording needs `-c` instead of `-s`.
 
-## Replay Tests
-
-Run replay scaffold tests from `sopwith3`:
-
-```text
-test.bat
-```
-
-Or from `sopwith3/src`:
-
-```text
-mingw32-make -f Makefile.msys2 replay-tests
-```
+To renew a reference after an intended change, replace its `.sidecar.gz` with the gzipped new sidecar.

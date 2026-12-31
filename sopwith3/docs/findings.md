@@ -16,7 +16,7 @@
   - **Notable effects (non-exhaustive):** Default main-loop `speed` differs (`20` when `version==2`, else `15` in `run()`). Plane collisions can wound vs explode differently; AI/autopilot thresholds and gun lead differ; target bullet-hit and explosion paths differ; explosion velocity inherits more parent motion when not v2; distance/range helpers weight vertical differently; fragment collision rules differ from classic mode.
 
 ## 2026-04-22
-- **Replay sidecar deterministic compare (playback vs playback):** Evidence that two identical playbacks yield byte-identical numbered sidecars (`basename.n.sidecar`) for the same normalized tape and CLI (schema v2 sidecars with `object_kind` on `OBJECT` rows, stable ordering, initialized `Object` fields). *(Earlier notes used `.state.txt`; naming is superseded by `specs/001-baseline-replay-verification/spec.md`.)*
+- **Replay sidecar deterministic compare (playback vs playback):** Evidence that two identical playbacks yield byte-identical numbered sidecars (`basename.n.sidecar`) for the same normalized tape and CLI (schema v2 sidecars with `object_kind` on `OBJECT` rows, stable ordering, initialized `Object` fields). *(Earlier notes used `.state.txt`.)*
   - **Tape token:** `short` resolves to canonical **`short.tape`**.
   - **Commands run from `sopwith3/` (directory containing `sopwith3.exe` and `replay-compare.exe`):**
 ```powershell

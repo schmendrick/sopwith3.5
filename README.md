@@ -16,22 +16,26 @@ It starts from the Sopwith 3 source code published on SourceForge, which itself 
 
 Another core goal of this project is to explore the practical potential of modern AI-assisted coding on a real legacy codebase. I do not plan to write much code myself (mostly). I want to see how much AI can really do.
 
-In short, the roadmap focuses on:
+The goal is a faithful C# port that is proven against the C++ game by replaying recorded games and comparing every frame. New features come after that.
 
-- Make behavior deterministic and replay/test friendly.
-- Add headless verification outputs for automated comparison.
-- Create a reliable regression workflow.
+- `ROADMAP.md`: the plan and where it stands
+- `sopwith3/docs/findings.md`: discoveries about the old code
+- `sopwith3/docs/replay-usage.md`: recording, playing back and comparing games
+- `sopwith3/docs/rng-rules.md`: random number and integer rules a port has to match
+- `Toolchain-Readme.md`: the required Windows SDL toolchain (**MSYS2 MinGW64 + SDL 1.2**)
 
+## Check that everything still works
 
-See `sopwith3/docs/roadmap.md` for the full roadmap and phase details.
-See `sopwith3/docs/findings.md` for found discoveries found.
-See `sopwith3/docs/replay-usage.md` for replay record/playback usage and replay test commands.
-See `Toolchain-Readme.md` for the required Windows SDL toolchain setup (**MSYS2 MinGW64 + SDL 1.2**).
+Builds the game, runs the tests and compares all recorded games with their references, without opening a window:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File check.ps1
+```
 
 ## Scope (current)
 
-- In scope: compilability, bug fixes, deterministic replay/testing infrastructure, and tooling for reliable verification.
-- Out of scope (for now): full gameplay rewrites and a possible future C# port (planned separately, yeah I kinda still have that in my head).
+- In scope: the C++ game as the reference, replay checks, and the C# port in this repository.
+- Out of scope: new gameplay before the port matches, multiplayer, and platforms other than Windows 11.
 
 ## Build Toolchain Requirement
 

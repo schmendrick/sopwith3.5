@@ -4,7 +4,5 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
-    <!-- Sibling GameplayParityHarness/ is a separate project; do not compile its sources here. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);GameplayParityHarness/**</DefaultItemExcludes>
   </PropertyGroup>
 </Project>

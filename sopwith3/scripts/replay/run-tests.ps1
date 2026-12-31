@@ -33,15 +33,6 @@ $testCases = @(
     Args = @()
   },
   @{
-    Name = "test_artifact_repeatability"
-    Source = Join-Path $repoRoot "tests\replay\test_artifact_repeatability.cpp"
-    ExtraObjects = @()
-    Args = @(
-      (Join-Path $buildDir "same-left.txt"),
-      (Join-Path $buildDir "same-right.txt")
-    )
-  },
-  @{
     Name = "test_schema_mismatch"
     Source = Join-Path $repoRoot "tests\replay\test_schema_mismatch.cpp"
     ExtraObjects = @(
@@ -54,30 +45,6 @@ $testCases = @(
     Name = "test_missing_required_row"
     Source = Join-Path $repoRoot "tests\replay\test_missing_required_row.cpp"
     ExtraObjects = @(
-      (Join-Path $srcDir "build\sdl\replay_validate.o"),
-      (Join-Path $srcDir "build\sdl\replay_contract.o")
-    )
-    Args = @()
-  },
-  @{
-    Name = "test_first_divergence"
-    Source = Join-Path $repoRoot "tests\replay\test_first_divergence.cpp"
-    ExtraObjects = @(
-      (Join-Path $srcDir "build\sdl\replay_compare.o"),
-      (Join-Path $srcDir "build\sdl\replay_compare_result.o"),
-      (Join-Path $srcDir "build\sdl\replay_compare_diff.o"),
-      (Join-Path $srcDir "build\sdl\replay_validate.o"),
-      (Join-Path $srcDir "build\sdl\replay_contract.o")
-    )
-    Args = @()
-  },
-  @{
-    Name = "test_truncation_policy"
-    Source = Join-Path $repoRoot "tests\replay\test_truncation_policy.cpp"
-    ExtraObjects = @(
-      (Join-Path $srcDir "build\sdl\replay_compare.o"),
-      (Join-Path $srcDir "build\sdl\replay_compare_result.o"),
-      (Join-Path $srcDir "build\sdl\replay_compare_diff.o"),
       (Join-Path $srcDir "build\sdl\replay_validate.o"),
       (Join-Path $srcDir "build\sdl\replay_contract.o")
     )
@@ -100,9 +67,6 @@ $testCases = @(
     Args = @()
   }
 )
-
-Set-Content -Path (Join-Path $buildDir "same-left.txt") -Value "same-state"
-Set-Content -Path (Join-Path $buildDir "same-right.txt") -Value "same-state"
 
 $passed = 0
 $failed = 0

@@ -16,7 +16,7 @@
 
   **Runtime**: full playbacks can take a long time. If the active `.sidecar` file keeps growing, progress is OK.
 
-  See docs/replay-usage.md for -v tokens. Fixtures: specs/003-phase2b-determinism-prereqs/quickstart.md
+  See docs/replay-usage.md for -v tokens. For the quick reference check use check.ps1 in the repo root.
 #>
 param(
   [switch] $All,

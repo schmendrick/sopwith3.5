@@ -58,7 +58,6 @@
 #include <algorithm>
 #include <utility>
 #include <map>
-#include <chrono>
 #include <cstdlib>
 
 int version=2;
@@ -335,21 +334,6 @@ bool use_fixed_step_validation()
   return replay_validation_active() && fixed_step_validation_enabled();
 }
 
-void debug_log(const char* runId,const char* hypothesisId,const char* location,const char* message,const std::string& data)
-{
-  std::ofstream dbg("F:/Development/ai/sopwith3/sopwith3/debug-bea600.log",std::ios::app);
-  if (!dbg)
-    return;
-  const long long ts=std::chrono::duration_cast<std::chrono::milliseconds>(
-    std::chrono::system_clock::now().time_since_epoch()).count();
-  dbg << "{\"sessionId\":\"bea600\",\"runId\":\"" << runId
-      << "\",\"hypothesisId\":\"" << hypothesisId
-      << "\",\"location\":\"" << location
-      << "\",\"message\":\"" << message
-      << "\",\"data\":{" << data
-      << "},\"timestamp\":" << ts << "}\n";
-}
-
 bool run_front_end_menus()
 {
   if (gamemode==NO_GAMEMODE && controls==0) {
@@ -359,22 +343,6 @@ bool run_front_end_menus()
     while (!exiting) {
       processtimerticks();
       int c=inkey();
-      if (c!=0) {
-        // #region agent log
-        debug_log("baseline","H8","sopwith.cpp:run_front_end_menus","menu_key_detected",
-                  std::string("\"timer\":")+tostring(static_cast<int>(processedtimerticks))+
-                  ",\"key\":"+tostring(c));
-        // #endregion
-      }
-      static unsigned long lastMenuLogTick=static_cast<unsigned long>(-1);
-      if ((processedtimerticks%120)==0 && processedtimerticks!=lastMenuLogTick) {
-        // #region agent log
-        debug_log("baseline","H3","sopwith.cpp:run_front_end_menus","menu_loop_tick",
-                  std::string("\"timer\":")+tostring(static_cast<int>(processedtimerticks))+
-                  ",\"key\":"+tostring(c));
-        // #endregion
-        lastMenuLogTick=processedtimerticks;
-      }
       if (c==0)
         continue;
       if (menu_key_exits(c))
@@ -418,7 +386,7 @@ void run()
   /* Portable RNG policy (replay / FR-003): simulation draws use global randv only — seeded from the
      normalized replay token when -h/-v are active (see seed_from_replay_token), otherwise wall clock for
      non-replay runs. Playback overwrites randv from the tape header in inithistory(). Do not call
-     libc rand/srand on replay-visible paths; see specs/008-replay-deterministic-rng/evidence-rng-inventory.md */
+     libc rand/srand on replay-visible paths; see docs/rng-rules.md */
   if (replay_validation_active()) {
     const std::string seedToken=!playbackfilename.empty() ? playbackfilename : recordfilename;
     randv=seed_from_replay_token(seedToken);
@@ -430,15 +398,7 @@ void run()
   Resource keyboardobject(initkeyboard,deinitkeyboard);
   Resource soundobject(initsound,deinitsound);
   Resource timerobject(inittimer,deinittimer);
-  // #region agent log
-  debug_log("baseline","H1","sopwith.cpp:run","post_init","\"timer\":0");
-  // #endregion
   if (!run_front_end_menus()) {
-    // #region agent log
-    debug_log("baseline","H15","sopwith.cpp:run","menu_exit_early",
-              std::string("\"gamestatus\":")+tostring(static_cast<int>(gamestatus))+
-              ",\"exiting\":"+(exiting?"1":"0"));
-    // #endregion
     return;
   }
   Resource historyobject(inithistory,flushhistory);
@@ -454,11 +414,6 @@ void run()
   }
   initlevel();
   mainloop();
-  // #region agent log
-  debug_log("baseline","H15","sopwith.cpp:run","after_mainloop",
-            std::string("\"gamestatus\":")+tostring(static_cast<int>(gamestatus))+
-            ",\"exiting\":"+(exiting?"1":"0"));
-  // #endregion
 }
 
 void inithistory()
@@ -567,12 +522,6 @@ Gamemode getgamemode()
   while (!exiting) {
     processtimerticks();
     int c=inkey();
-    if (c!=0) {
-      // #region agent log
-      debug_log("baseline","H8","sopwith.cpp:getgamemode","gamemode_key",
-                std::string("\"key\":")+tostring(c));
-      // #endregion
-    }
     if (menu_key_exits(c)) {
       request_app_exit();
       return NO_GAMEMODE;
@@ -594,48 +543,8 @@ void processtimerticks()
 {
   unsigned long now=timer();
   if (processedtimerticks==now) {
-    static unsigned long idleloops=0;
-    static unsigned long idleyields=0;
-    ++idleloops;
     timeridle();
-    ++idleyields;
-    if ((idleyields%120)==0) {
-      // #region agent log
-      debug_log("baseline","H14","sopwith.cpp:processtimerticks","idle_yield",
-                std::string("\"processed\":")+tostring(static_cast<int>(processedtimerticks))+
-                ",\"now\":"+tostring(static_cast<int>(now))+
-                ",\"idleyields\":"+tostring(static_cast<int>(idleyields)));
-      // #endregion
-    }
-    if ((idleloops%100000000)==0) {
-      // #region agent log
-      debug_log("baseline","H1","sopwith.cpp:processtimerticks","timer_stalled",
-                std::string("\"processed\":")+tostring(static_cast<int>(processedtimerticks))+
-                ",\"now\":"+tostring(static_cast<int>(now))+
-                ",\"idleloops\":"+tostring(static_cast<int>(idleloops)));
-      // #endregion
-    }
     return;
-  }
-  static long long firstAdvanceMs=0;
-  static unsigned long advancedTicks=0;
-  if (firstAdvanceMs==0)
-    firstAdvanceMs=std::chrono::duration_cast<std::chrono::milliseconds>(
-      std::chrono::system_clock::now().time_since_epoch()).count();
-  advancedTicks+=now-processedtimerticks;
-  // #region agent log
-  debug_log("baseline","H1","sopwith.cpp:processtimerticks","timer_advanced",
-            std::string("\"processed\":")+tostring(static_cast<int>(processedtimerticks))+
-            ",\"now\":"+tostring(static_cast<int>(now)));
-  // #endregion
-  if ((advancedTicks%120)==0) {
-    const long long curMs=std::chrono::duration_cast<std::chrono::milliseconds>(
-      std::chrono::system_clock::now().time_since_epoch()).count();
-    // #region agent log
-    debug_log("baseline","H6","sopwith.cpp:processtimerticks","timer_rate_sample",
-              std::string("\"advancedTicks\":")+tostring(static_cast<int>(advancedTicks))+
-              ",\"elapsedMs\":"+tostring(static_cast<int>(curMs-firstAdvanceMs)));
-    // #endregion
   }
   for (;processedtimerticks!=now;++processedtimerticks) {
     speedtick+=10;
@@ -654,12 +563,6 @@ void getcontrol()
   while (!exiting) {
     processtimerticks();
     int c=inkey();
-    if (c!=0) {
-      // #region agent log
-      debug_log("baseline","H8","sopwith.cpp:getcontrol","control_key",
-                std::string("\"key\":")+tostring(c));
-      // #endregion
-    }
     if (menu_key_exits(c)) {
       request_app_exit();
       return;
@@ -694,12 +597,6 @@ Connmode getside()
   while (!exiting) {
     processtimerticks();
     int c=inkey();
-    if (c!=0) {
-      // #region agent log
-      debug_log("baseline","H8","sopwith.cpp:getside","side_key",
-                std::string("\"key\":")+tostring(c));
-      // #endregion
-    }
     if (menu_key_exits(c)) {
       request_app_exit();
       return NO_CONN;
@@ -909,16 +806,8 @@ void initdifficulty()
 
 void mainloop()
 {
-  // #region agent log
-  debug_log("baseline","H2","sopwith.cpp:mainloop","enter_mainloop",
-            std::string("\"gamestatus\":")+tostring(static_cast<int>(gamestatus)));
-  // #endregion
   processtimerticks();
   while (true) {
-    // #region agent log
-    debug_log("baseline","H9","sopwith.cpp:mainloop","outer_loop_state",
-              std::string("\"gamestatus\":")+tostring(static_cast<int>(gamestatus)));
-    // #endregion
     speedtick=0;
     while (gamestatus==PLAYING) {
       #ifdef DEBUG
@@ -942,24 +831,9 @@ void mainloop()
       if (replay_writer_is_open()) {
         replay_write_logical_frame_snapshot(framecounter);
       }
-      if ((framecounter%60)==0) {
-        // #region agent log
-        debug_log("baseline","H2","sopwith.cpp:mainloop","playing_frame",
-                  std::string("\"frame\":")+tostring(framecounter)+
-                  ",\"speedtick\":"+tostring(static_cast<int>(speedtick)));
-        // #endregion
-      }
     }
-    // #region agent log
-    debug_log("baseline","H15","sopwith.cpp:mainloop","playing_loop_exit",
-              std::string("\"gamestatus\":")+tostring(static_cast<int>(gamestatus))+
-              ",\"frame\":"+tostring(framecounter));
-    // #endregion
     if (gamestatus==EXITING)
     {
-      // #region agent log
-      debug_log("baseline","H15","sopwith.cpp:mainloop","mainloop_break_exit","\"reason\":\"gamestatus_exiting\"");
-      // #endregion
       break;
     }
     if (gamestatus==RESTARTING)
@@ -1044,15 +918,6 @@ bool onscreen(Object* obj)
 
 void updatescreen()
 {
-  static int updatescreenCount=0;
-  ++updatescreenCount;
-  if (updatescreenCount<=20 || (updatescreenCount%120)==0) {
-    // #region agent log
-    debug_log("baseline","H7","sopwith.cpp:updatescreen","updatescreen_entry",
-              std::string("\"count\":")+tostring(updatescreenCount)+
-              ",\"frame\":"+tostring(framecounter));
-    // #endregion
-  }
   initscreen();
   drawmapground();
   const std::list<Object*>::const_iterator end=objectlist.end();
@@ -1079,14 +944,6 @@ void updatescreen()
   if (gameover)
     drawstr(screen_width/2-28,screen_height/2-4,colour_magenta,TRANSPARENT_BACKGROUND,"THE END");
   displayscreen();
-  if ((framecounter%60)==0) {
-    // #region agent log
-    debug_log("baseline","H5","sopwith.cpp:updatescreen","display_called",
-              std::string("\"frame\":")+tostring(framecounter)+
-              ",\"w\":"+tostring(screen_width)+
-              ",\"h\":"+tostring(screen_height));
-    // #endregion
-  }
 }
 
 void checkcollisions()
