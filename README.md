@@ -19,11 +19,21 @@ Another core goal of this project is to explore the practical potential of moder
 The goal is a faithful C# port that is proven against the C++ game by replaying recorded games and comparing every frame. New features come after that.
 
 - `ROADMAP.md`: the plan and where it stands
-- `csharp/`: the C# port, so far only the rules of the game, without graphics, sound and input
+- `csharp/`: the C# port, playable in a first version. `csharp/DESIGN.md` explains its design
 - `sopwith3/docs/findings.md`: discoveries about the old code
 - `sopwith3/docs/replay-usage.md`: recording, playing back and comparing games
 - `sopwith3/docs/rng-rules.md`: random number and integer rules a port has to match
 - `Toolchain-Readme.md`: the required Windows SDL toolchain (**MSYS2 MinGW64 + SDL 1.2**)
+
+## Play the C# version
+
+Needs the .NET 10 SDK. Without an option after `--` it starts with the title screen, and `-H` lists all options:
+
+```powershell
+dotnet run --project csharp/Sopwith -c Release -- -c
+```
+
+Keys: X faster, Z slower, `,` climb, `/` descend, `.` flip, Space fire, B bomb, H fly home, S sound, Esc quit. They are named after a US keyboard. On other keyboards, use the keys in the same places.
 
 ## Check that everything still works
 

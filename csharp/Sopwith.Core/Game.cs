@@ -55,13 +55,12 @@ public sealed class Game
     /// to a new game or level.</summary>
     /// <param name="moved">Called after everything has moved and before the collisions, which is what the original
     /// shows.</param>
-    /// <param name="lifeCounted">Called for each remaining life that becomes a bonus after a win.</param>
-    public void Step(Keys keys, Action? moved = null, Action? lifeCounted = null)
+    public void Step(Keys keys, Action? moved = null)
     {
         if (Status == GameStatus.Exiting)
             throw new InvalidOperationException("The game is over.");
         if (Status == GameStatus.Restarting)
-            Restart(lifeCounted);
+            Restart();
         Keys = keys;
         UpdateObjects();
         moved?.Invoke();
@@ -123,7 +122,11 @@ public sealed class Game
         Status = GameStatus.Playing;
     }
 
-    void Restart(Action? lifeCounted)
+    /// <summary>
+    /// Begins the next level or a new game. <see cref="Step"/> does it too if nobody has done it before.
+    /// </summary>
+    /// <param name="lifeCounted">Called for each remaining life that becomes a bonus after a win.</param>
+    public void Restart(Action? lifeCounted = null)
     {
         if (Player.EndStatus == EndStatus.Winner)
         {

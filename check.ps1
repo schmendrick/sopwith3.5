@@ -77,8 +77,10 @@ try {
     # -B rebuilds everything: the Makefile does not track headers, so a normal build can test old code.
     try { & mingw32-make -B -j6 -s -f Makefile.msys2 all replay-compare } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] build"; exit 1 }
-    $messages = & dotnet build $port -c Release -v q --nologo
-    if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] C# build"; Write-Host ($messages -join "`n"); exit 1 }
+    foreach ($project in $port, (Join-Path $PSScriptRoot "csharp\Sopwith")) {
+      $messages = & dotnet build $project -c Release -v q --nologo
+      if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] C# build"; Write-Host ($messages -join "`n"); exit 1 }
+    }
     Write-Host "[PASS] build"
   }
 

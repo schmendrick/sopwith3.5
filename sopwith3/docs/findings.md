@@ -50,3 +50,6 @@ copy .\short.1.sidecar .\short.1.check-a.sidecar
   - **Why this matters:** The first check looks like a shortcut, but C# needs it too. The recording `slope` shows it.
 
 - **The victory pictures are read one too far:** `Plane::update()` uses picture `endcounter/ENDTIME` of four. If the player wins while the own plane is down, `endcounter` is 72 in the first frame, which gives a fifth picture. C# uses the fourth. No recording gets there.
+
+- **Two sounds can own the only voice:** `tone()` in `sdl/sound.h` switches the speaker off for the tone 37, which is a rest in a tune. It does not tell the sound that had the voice, so the next one gets it too. Which of the two is heard then depends on the memory addresses of the objects, because `sounds` is a map with pointers as keys.
+  - **Why this matters:** C# uses the order in which the objects were created instead. In 139 compared games, that gives the same tones.

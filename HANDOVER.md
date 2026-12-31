@@ -122,6 +122,16 @@ How I know it matches:
 
 **Values I had to choose,** because the original reads outside its arrays there and no recording gets there: beyond the ends of the map the ground is as high as at the end, craters stop at the end, and the victory picture stays at the last one.
 
+## Step 4: the first playable version
+
+`csharp/Sopwith` is the game with window, sound and keys. `csharp/DESIGN.md` has the design, the options and why SDL3 was chosen.
+
+How I know that picture and sound match: a temporary copy of the C++ game logged every picture and every tone while it played the 19 recordings and 120 bot games. C# makes the same 104,000 pictures, pixel by pixel, and the same 312,000 tones. Of 8 mistakes made on purpose, 7 were noticed and one makes no difference. This comparison is not part of `check.ps1`, which only checks the rules.
+
+Recording works in both directions: the C++ game plays tapes from the C# version identically, also when a key changes in the frame after a restart.
+
+Not proven: how it feels to play, and how it sounds through real speakers. The joystick is missing.
+
 ## Ideas for later
 
 Not done, because the list of step 2 is closed:
