@@ -24,6 +24,7 @@ sealed class Bullet : GameObject
         Move();
         if (X.Integer is < 0 or >= Rules.MaxX || Y.Integer <= Game.Ground[X.Integer])
             return false;
+        Sprite = Sprites.Pixel[0];
         Mask = Masks.Pixel;
         return true;
     }
@@ -60,10 +61,16 @@ sealed class Bomb : GameObject
             Fall(Rules.TerminalVelocity);
             Life = Rules.BombLife;
         }
+        if (Yv.Integer <= 0)
+            StartTone(0x300, 8);
         Move();
         if (X.Integer is < 0 or >= Rules.MaxX || Y.Integer < 0)
+        {
+            HasTone = false;
             return false;
+        }
         Angle = Direction();
+        Sprite = Sprites.Bomb[Side][Angle];
         Mask = Masks.Bomb[Angle];
         return true;
     }
@@ -74,6 +81,7 @@ sealed class Bomb : GameObject
             return;
         Explode(Game.MinSpeed >> 1, 2, false);
         Life = -1;
+        HasTone = false;
         if (other == null)
             MakeCrater();
     }
@@ -97,6 +105,22 @@ sealed class Frag : GameObject
         Life = Rules.FragLife;
         Width = 8;
         Height = 8;
+        if (Noisy)
+        {
+            HasTone = true;
+            if (++Game.NoisyFrags == 1)
+                Game.ExplosionTune.Restart();
+        }
+    }
+
+    /// <summary>The pilot falls silently.</summary>
+    public bool Noisy => Type != Person;
+
+    void StopNoise()
+    {
+        if (HasTone)
+            --Game.NoisyFrags;
+        HasTone = false;
     }
 
     public override bool Update()
@@ -109,8 +133,12 @@ sealed class Frag : GameObject
         Move();
         // The original looks at the ground first, even outside the map. The fragment is gone either way.
         if (X.Integer is < 0 or >= Rules.MaxX || Y.Integer <= Game.Ground[X.Integer])
+        {
+            StopNoise();
             return false;
+        }
         ++HitCounter;
+        Sprite = Sprites.Frag[Side + 1][Type];
         Mask = Masks.Frag[Colour == Rules.Cyan ? 1 : 2][Type];
         return true;
     }
@@ -118,7 +146,10 @@ sealed class Frag : GameObject
     public override void Collide(GameObject? other)
     {
         if (other is not (Bird or Flock or Frag or Smoke) && (Type != Person || Game.ScorePenalty(other, 200)))
+        {
             Life = 1;
+            StopNoise();
+        }
     }
 }
 
@@ -143,6 +174,7 @@ sealed class Smoke : GameObject
     {
         if (--Life == 0 || owner.State is not (PlaneState.Falling or PlaneState.Crashed))
             return false;
+        Sprite = Sprites.Pixel[Side + 1];
         Mask = Masks.Pixel;
         return true;
     }

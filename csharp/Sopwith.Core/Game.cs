@@ -24,6 +24,10 @@ public sealed class Game
     internal int MinSpeed, MaxSpeed, TargetRangeSquared;
     internal int CollisionAdjustX, CollisionAdjustY;
 
+    /// <summary>The noise of explosions is a tune played very fast. It begins again after a moment without noise.</summary>
+    internal readonly Tune ExplosionTune = new();
+    internal int NoisyFrags;
+
     short savedScore;
     int nextObjectId;
 
@@ -49,14 +53,18 @@ public sealed class Game
 
     /// <summary>Plays one frame. After a frame that ended with <see cref="GameStatus.Restarting"/>, the next one belongs
     /// to a new game or level.</summary>
-    public void Step(Keys keys)
+    /// <param name="moved">Called after everything has moved and before the collisions, which is what the original
+    /// shows.</param>
+    /// <param name="lifeCounted">Called for each remaining life that becomes a bonus after a win.</param>
+    public void Step(Keys keys, Action? moved = null, Action? lifeCounted = null)
     {
         if (Status == GameStatus.Exiting)
             throw new InvalidOperationException("The game is over.");
         if (Status == GameStatus.Restarting)
-            Restart();
+            Restart(lifeCounted);
         Keys = keys;
         UpdateObjects();
+        moved?.Invoke();
         CheckCollisions();
     }
 
@@ -115,7 +123,7 @@ public sealed class Game
         Status = GameStatus.Playing;
     }
 
-    void Restart()
+    void Restart(Action? lifeCounted)
     {
         if (Player.EndStatus == EndStatus.Winner)
         {
@@ -124,6 +132,7 @@ public sealed class Game
             {
                 bonus += 25;
                 Player.Score = unchecked((short)(Player.Score + bonus));
+                lifeCounted?.Invoke();
             }
             if (Level <= 5)
                 ++Level;

@@ -60,6 +60,9 @@ static class Rules
     public const int MaxFlockX = MaxX - MinFlockX;
     public const int TargetHitCount = 10;
 
+    /// <summary>The clock of the PC speaker. A tone is this number divided by the frequency.</summary>
+    public const int ClockRate = 1193182;
+
     // The palette numbers that the original gives its colours. Here they only tell the sides apart.
     public const int Cyan = 31;
     public const int Magenta = 227;

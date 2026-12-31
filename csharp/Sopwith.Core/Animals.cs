@@ -29,6 +29,7 @@ sealed class Flock : GameObject
         if (X.Integer is < Rules.MinFlockX or > Rules.MaxFlockX)
             Xv = -Xv.Integer;
         Move();
+        Sprite = Sprites.Flock[Inverted ? 1 : 0];
         Mask = Masks.Flock[Inverted ? 1 : 0];
         return true;
     }
@@ -78,10 +79,12 @@ sealed class Bird : GameObject
             Life = Rules.BirdLife;
         }
         Move();
+        Sprite = Sprites.Bird[Inverted ? 1 : 0];
         if (X.Integer is < 0 or >= Rules.MaxX || Y.Integer <= Game.Ground[X.Integer] || Y.Integer >= Rules.MaxY)
         {
             Y -= Yv;
             Life = -2;
+            Sprite = null;
         }
         Mask = Masks.Bird[Inverted ? 1 : 0];
         return true;
@@ -109,6 +112,7 @@ sealed class Ox : GameObject
 
     public override bool Update()
     {
+        Sprite = Sprites.Ox[Dead ? 1 : 0];
         Mask = Masks.Ox[Dead ? 1 : 0];
         return true;
     }

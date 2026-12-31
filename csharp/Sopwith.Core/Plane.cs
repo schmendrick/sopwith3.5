@@ -103,13 +103,24 @@ abstract class Plane : GameObject
                 break;
         }
 
+        int inverted = Inverted ? 1 : 0;
         if (EndStatus == EndStatus.Winner)
+        {
             // The original can look one picture too far here, see findings.md.
-            Mask = Masks.Finale[Math.Min(EndCounter / Rules.EndTime, Masks.Finale.Length - 1)];
+            int picture = Math.Min(EndCounter / Rules.EndTime, Masks.Finale.Length - 1);
+            Sprite = Sprites.Finale[Side][picture];
+            Mask = Masks.Finale[picture];
+        }
         else if (State == PlaneState.Falling && Xv.Integer == 0 && Yv.Integer < 0)
-            Mask = Masks.Falling[Inverted ? 1 : 0];
+        {
+            Sprite = Sprites.Falling[Side][inverted];
+            Mask = Masks.Falling[inverted];
+        }
         else
-            Mask = Masks.Plane[Inverted ? 1 : 0][Angle];
+        {
+            Sprite = Sprites.Plane[Side][inverted][Angle];
+            Mask = Masks.Plane[inverted][Angle];
+        }
         Move();
         X.Integer = Math.Clamp(X.Integer, 0, Rules.MaxX - Width);
         if (BombDelay != 0)
@@ -134,6 +145,8 @@ abstract class Plane : GameObject
             HitCounter = Rules.FallCount;
         }
         Angle = Direction() << 1;
+        if (Yv.Integer <= 0)
+            StartTone(0x1200, -8);
     }
 
     /// <summary>One frame of a flying or stalled plane. False if it has just begun to stall or fall.</summary>
@@ -244,7 +257,9 @@ abstract class Plane : GameObject
         if (other == null)
         {
             bool falling = State == PlaneState.Falling;
-            if (!falling)
+            if (falling)
+                HasTone = false;
+            else
                 Game.ScoreDestroyed(this, Rules.ScorePlane);
             Explode(Game.MinSpeed >> 1, 6, State == PlaneState.Flying);
             MakeCrater();

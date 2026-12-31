@@ -24,6 +24,17 @@ abstract class GameObject
     public int Colour;
     public byte[]? Mask;
 
+    /// <summary>The picture to draw. Null if the object is hidden, or has just appeared and not moved yet.</summary>
+    public byte[]? Sprite;
+
+    /// <summary>A tone that slides while it lasts. The numbers divide the clock of the PC speaker.</summary>
+    public bool HasTone;
+    public ushort Tone;
+    public int ToneChange;
+
+    /// <summary>0 for the player's side and 1 for the other, in the lists of sprites.</summary>
+    protected int Side => Colour == Rules.Cyan ? 0 : 1;
+
     protected GameObject(Game game)
     {
         Game = game;
@@ -46,6 +57,15 @@ abstract class GameObject
     {
         X += Xv;
         Y += Yv;
+    }
+
+    protected void StartTone(ushort tone, int change)
+    {
+        if (HasTone)
+            return;
+        HasTone = true;
+        Tone = tone;
+        ToneChange = change;
     }
 
     protected int Direction() => (Math.Sign(Xv.Integer), Math.Sign(Yv.Integer)) switch

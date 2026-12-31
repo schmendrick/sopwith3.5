@@ -42,6 +42,7 @@ sealed class Target : GameObject
                 ShootAhead(plane);
         }
         HitCounter = Math.Max(HitCounter - 1, 0);
+        Sprite = Destroyed ? Sprites.Debris[Side] : Sprites.Target[Side][(int)Type];
         Mask = Destroyed ? Masks.Debris : Masks.Target[(int)Type];
         return true;
     }
