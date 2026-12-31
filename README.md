@@ -35,7 +35,7 @@ powershell -ExecutionPolicy Bypass -File check.ps1
 ## Scope (current)
 
 - In scope: the C++ game as the reference, replay checks, and the C# port in this repository.
-- Out of scope: new gameplay before the port matches, multiplayer, and platforms other than Windows 11.
+- Out of scope: new gameplay before the port matches (that includes multiplayer, which comes later), and platforms other than Windows 11.
 
 ## Build Toolchain Requirement
 

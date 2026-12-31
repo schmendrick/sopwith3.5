@@ -89,10 +89,11 @@ Traps:
 
 New features start here. Ideas go below until then.
 
+- **Multiplayer: decided, it belongs in the final product.** The C++ version here is built without a network library, so no recording can check it against the original. The C++ code still shows its rules (`gamemode==MULTIPLE`)
 - Settable window size (a C++ version exists on the `extensions` branch)
 
 ## Out of scope
 
-- Multiplayer. The C++ network code stays in the tree, untested.
+- The C++ network code. It stays in the tree, untested.
 - Platforms other than Windows 11.
 - For now, the `-D` rules ("Author's Edition"): different physics and combat, including wounded planes. They can follow once the standard rules match.

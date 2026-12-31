@@ -2,9 +2,9 @@
 
 As of 2026-12-31, branch `recordings` (made from `008-replay-deterministic-rng`), not pushed. Every box of steps 1 and 2 is ticked, and `check.ps1` passes with 18 recordings in about 12 seconds. Step 3 is not started: there is no C# yet.
 
-## Decision before step 3
+## Decided for step 3
 
-**Should the first C# version leave out Author's Edition (`-D`) and multiplayer?** I recommend yes. No recording uses either, so nothing would prove that part of the port, and together they are most of the lines no recording reaches. C# could refuse `rules=author` with a clear message. If you want Author's Edition, record tapes for it first: `recordings.csv` and `check.ps1` already support it.
+The first C# version leaves out Author's Edition (`-D`) and multiplayer. Multiplayer belongs in the final product and is now in step 5 of the roadmap. Author's Edition can follow later, once there are tapes recorded with it.
 
 ## What changed
 
