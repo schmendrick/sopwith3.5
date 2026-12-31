@@ -49,7 +49,7 @@ public:
   bool firing;
   int hitcounter;
   int life;
-  int replay_entity_id;
+  int replay_entity_id; /* Creation order. A copy keeps its number, so the plane that aim() copies uses none. */
   int width,height;
   int colour;
   void* sprite;

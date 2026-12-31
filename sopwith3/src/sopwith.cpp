@@ -460,7 +460,7 @@ void inithistory()
     std::string statefile = replay_allocate_next_sidecar_path(stateTapeNorm);
     if (replay_open_writer(statefile)) {
       ReplaySessionInfo session;
-      session.schema_version = 3;
+      session.schema_version = 4;
       session.initial_seed = randv;
       session.latency = latency;
       session.playerindex = playerindex;
@@ -831,7 +831,7 @@ void mainloop()
       updatejoy();
       updatesound();
       if (replay_writer_is_open()) {
-        replay_write_logical_frame_snapshot(framecounter);
+        replay_write_logical_frame_snapshot();
       }
     }
     if (gamestatus==EXITING)

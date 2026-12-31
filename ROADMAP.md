@@ -24,10 +24,10 @@ This comes before any C#, so the dump format changes only once. The list is clos
 
 **Dump format**
 
-- [ ] Number objects when they are created and write them in the game's own list order. Today the numbering can fall back to memory addresses (`replay_writer_entities.cpp`), which C# cannot reproduce, and the list order, which decides updates and collisions, is not visible
-- [ ] Record the missing state: velocities, the player's effective keys, `randv`, level, target and ox state, fragment type, and the planes' internals (`athome`, going home, acceleration, flaps, bomb delay, collision velocity)
-- [ ] Give every dumped frame its own running number. `framecounter` does not advance on a restart, so `full` contains frame 1089 twice
-- [ ] Renew the four references, after checking that the state they already had is unchanged
+- [x] Number objects when they are created and write them in the game's own list order. Today the numbering can fall back to memory addresses (`replay_writer_entities.cpp`), which C# cannot reproduce, and the list order, which decides updates and collisions, is not visible
+- [x] Record the missing state: velocities, the player's effective keys, `randv`, level, target and ox state, fragment type, and the planes' internals (`athome`, going home, acceleration, flaps, bomb delay, collision velocity)
+- [x] Give every dumped frame its own running number. `framecounter` does not advance on a restart, so `full` contains frame 1089 twice
+- [x] Renew the four references, after checking that the state they already had is unchanged
 
 **Tools**
 

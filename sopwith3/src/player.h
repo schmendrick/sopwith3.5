@@ -33,6 +33,7 @@ public:
   virtual void processkeys(int keys);
   virtual void refuel();
   virtual void burnfuel();
+  int effectivekeys; /* The keys this frame acts on, from the keyboard or the tape. Only the state dump reads it. */
 protected:
   bool unlimitedlives;
 };

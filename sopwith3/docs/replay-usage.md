@@ -69,7 +69,7 @@ Build the standalone comparator from `sopwith3/src`:
 mingw32-make -f Makefile.msys2 replay-compare
 ```
 
-**Two explicit artifacts** (exit code 0 only when files are byte-identical line-for-line):
+**Two explicit artifacts** (exit code 0 only when all lines are the same; otherwise it names the first differing frame, object and field):
 
 ```text
 powershell -File scripts/replay/verify-baseline.ps1 -LeftArtifact <a.sidecar> -RightArtifact <b.sidecar>
@@ -93,8 +93,20 @@ frame count change if one run exits earlier). The tape is the source of input hi
 derived trace for diffing and for future parity checks (for example a C# port replaying the same tape at
 logical-frame cadence).
 
-Each `FRAME` row includes only `frame_index` (no timer remainder fields), so comparisons are not sensitive
-to wall-clock pacing differences between runs.
+The dump has no timer fields, so comparisons are not sensitive to wall-clock pacing differences between runs.
+
+### Dump format (schema version 4)
+
+One line per row, `KIND|key=value|...`, with Windows line ends. The first line is `SESSION`. Then every frame has:
+
+- `FRAME_BEGIN` and `FRAME_END`. `frame_index` is the running number of the dumped frame, starting at 1.
+- `FRAME`: `framecounter` is the game's own counter, which the tape uses. It does not advance in the frame that ends a game, so the last frame before a restart repeats a value. Also `randv` and `level`.
+- `GROUND`: the height of all 3000 columns.
+- One row per object, in the order of the game's object list. `PLAYER` is the human, `ENEMY` any other plane, `OBJECT` the rest.
+
+`entity_id` counts objects in the order they are constructed, from 0, and never restarts. A flock takes its number before its first bird. The temporary plane that `aim()` copies takes none.
+
+`keys` on the `PLAYER` row are the keys this frame acts on. `collxv` and `collyv` are 0 until the first plane collision and keep the last value afterwards.
 
 ## Check all recordings
 
@@ -112,4 +124,4 @@ $env:SOPWITH_FIXED_STEP = "1"
 
 To watch a recording, start it without them: `.\sopwith3.exe --% -vbomb -s -i`. Mode `computer` needs `-c` instead of `-s`, `novice` needs `-n`, and level 2 needs `-g2`.
 
-To renew a reference after an intended change, replace its `.sidecar.gz` with the gzipped new sidecar.
+To renew a reference after an intended change of the dump, name it: `check.ps1 -Renew bomb,full`.

@@ -29,6 +29,7 @@
 
 Playerplane::Playerplane(int runwayx,int colour,bool runwayleft,bool unlimitedlives,int maxlives,bool infinitefuel,bool infiniteammo,bool infinitebombs) :
   Plane(runwayx,colour,runwayleft,infinitefuel,infiniteammo,infinitebombs),
+  effectivekeys(0),
   unlimitedlives(unlimitedlives)
 {
   init();
@@ -69,9 +70,11 @@ bool Playerplane::update()
     #ifdef DEBUG
     errorfile<<'['<<keys<<']';
     #endif
+    effectivekeys=keys;
     processkeys(keys);
   }
   else {
+    effectivekeys=0;
     flaps=0;
     bombing=false;
   }

@@ -8,13 +8,17 @@
 
 .PARAMETER SkipBuild
   Use the existing sopwith3.exe and replay-compare.exe.
+
+.PARAMETER Renew
+  Names of recordings whose reference is replaced by this build's dump. Only for an intended change of the dump.
 #>
-param([switch]$SkipBuild)
+param([switch]$SkipBuild, [string[]]$Renew = @())
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$timeoutMs = 60000
+$Renew = @($Renew -split ",")  # powershell -File passes "a,b" as one string
+$timeoutMs = 30000
 
 $game = Join-Path $PSScriptRoot "sopwith3"
 . (Join-Path $game "scripts\replay\recordings.ps1")
@@ -29,6 +33,13 @@ function Expand-Gzip([string]$Source, [string]$Target) {
   $out = [IO.File]::Create($Target)
   $gz = New-Object IO.Compression.GZipStream($in, [IO.Compression.CompressionMode]::Decompress)
   try { $gz.CopyTo($out) } finally { $gz.Dispose(); $out.Dispose(); $in.Dispose() }
+}
+
+function Compress-Gzip([string]$Source, [string]$Target) {
+  $in = [IO.File]::OpenRead($Source)
+  $out = [IO.File]::Create($Target)
+  $gz = New-Object IO.Compression.GZipStream($out, [IO.Compression.CompressionLevel]::Optimal)
+  try { $in.CopyTo($gz) } finally { $gz.Dispose(); $out.Dispose(); $in.Dispose() }
 }
 
 $msys = if ($env:MSYS2_ROOT) { $env:MSYS2_ROOT } else { "C:\msys64" }
@@ -66,29 +77,38 @@ try {
   }
 
   foreach ($r in $recordings) {
+    $problem = ""
     if (-not $r.Process.WaitForExit($timeoutMs)) {
       $r.Process.Kill()
-      Write-Host "[FAIL] $($r.Name): did not finish within $($timeoutMs / 1000) seconds"
-      $failed++
-      continue
+      $r.Process.WaitForExit()
+      $problem = "did not finish within $($timeoutMs / 1000) seconds"
+    }
+    elseif ($r.Process.ExitCode -ne 0) {
+      $problem = "exit code $($r.Process.ExitCode)"
     }
     $actual = Join-Path $r.Dir "$($r.Name).1.sidecar"
-    if ($r.Process.ExitCode -ne 0 -or -not (Test-Path $actual)) {
-      Write-Host "[FAIL] $($r.Name): exit code $($r.Process.ExitCode), or no state dump written"
+    $reference = Join-Path $golden "$($r.Name).sidecar.gz"
+    if (-not $problem -and $Renew -contains $r.Name) {
+      Compress-Gzip $actual $reference
+      Write-Host "[RENEWED] $($r.Name)"
+      continue
+    }
+    if (-not (Test-Path $actual) -or -not (Test-Path $reference)) {
+      Write-Host "[FAIL] $($r.Name): $problem no state dump, or no reference"
       $failed++
       continue
     }
     $expected = Join-Path $r.Dir "expected.sidecar"
-    Expand-Gzip (Join-Path $golden "$($r.Name).sidecar.gz") $expected
-    if ((Get-FileHash $actual).Hash -eq (Get-FileHash $expected).Hash) {
+    Expand-Gzip $reference $expected
+    if (-not $problem -and (Get-FileHash $actual).Hash -eq (Get-FileHash $expected).Hash) {
       Write-Host "[PASS] $($r.Name)"
+      continue
     }
-    else {
-      Write-Host "[FAIL] $($r.Name): differs from its reference (left = reference, right = this build)"
-      $detail = (& $compare $expected $actual) -join "`n       "
-      Write-Host ("       " + $detail)
-      $failed++
-    }
+    # A changed rule can also keep the game from ever ending, so compare even what a stopped or failed run left behind.
+    if (-not $problem) { $problem = "differs from its reference" }
+    Write-Host "[FAIL] $($r.Name): $problem (left = reference, right = this build)"
+    Write-Host ("       " + ((& $compare $expected $actual) -join "`n       "))
+    $failed++
   }
 }
 finally {

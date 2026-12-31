@@ -42,6 +42,8 @@ Plane::Plane(int runwayx,int colour,bool runwayleft,bool infinitefuel,bool infin
   endcounter(1),
   runwayx(runwayx),
   runwayleft(runwayleft),
+  collxv(0), /* The dump shows both before the first collision sets them. */
+  collyv(0),
   infinitefuel(infinitefuel),
   infiniteammo(infiniteammo),
   infinitebombs(infinitebombs)

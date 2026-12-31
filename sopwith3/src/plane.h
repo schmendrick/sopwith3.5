@@ -73,6 +73,8 @@ protected:
   int bomb_delay;
   bool goinghome;
   bool infinitefuel,infiniteammo,infinitebombs;
+
+  friend void replay_append_plane_fields(std::ostream& o,const Plane& plane);
 };
 
 #endif /* SOPWITH_PLANE_H */
