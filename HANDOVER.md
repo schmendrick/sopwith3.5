@@ -1,6 +1,6 @@
-# Handover: steps 1 to 3 of the roadmap
+# Handover: steps 1 to 4 of the roadmap
 
-As of 2026-12-31, branch `recordings` (made from `008-replay-deterministic-rng`), not pushed. Steps 1 to 3 are done. `check.ps1` plays 19 recordings with the C++ game and with the C# port in about 15 seconds, and all are identical to their references. The sections below up to "Step 3" describe steps 1 and 2, when there were 18 recordings.
+As of 2026-12-31, branch `recordings` (made from `008-replay-deterministic-rng`), not pushed. Steps 1 to 4 are done: the C# version is playable, and `README.md` says how to start it. Only step 5 is left, and nothing of it is started. `check.ps1` plays 19 recordings with the C++ game and with the C# port in about 15 seconds, and all are identical to their references. The sections below up to "Step 3" describe steps 1 and 2, when there were 18 recordings.
 
 ## Decided for step 3
 
@@ -92,7 +92,7 @@ The places in the code are in `ROADMAP.md`. Line coverage has a limit: a line co
 
 Three pieces of code can never run in a normal game: wounded planes (only Author's Edition), a computer plane choosing between two enemies (only multiplayer), and the first check in `Frag::update()`.
 
-## What I would change in step 3
+## What I would change in step 3 (written before it, done since)
 
 These proposals are now in the roadmap, with a finer order of the recordings.
 
@@ -138,6 +138,8 @@ Not confirmed: how it sounds through real speakers. In one of three measured run
 
 Not done, because the list of step 2 is closed:
 
+- **Picture and sound in `check.ps1`:** they were only compared once, so a later mistake in the drawing or sound code would go unnoticed. Best done before step 5.
+- **Smooth movement, switchable:** the game calculates 9 frames per second, and the window could draw positions in between. The picture would then be up to 110 ms behind.
 - Tapes for the open rules above. The end of the map and the empty gun are the easy ones.
 - Two values are still missing in the dumps: whether a plane drops a bomb in this frame, and which enemy a computer plane is after. If `computer` differs in C#, the second one would help.
 - After a win, the game still waits in real time while it counts the bonus, even in fixed-step mode.
