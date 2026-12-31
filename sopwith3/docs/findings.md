@@ -31,3 +31,17 @@ copy .\short.1.sidecar .\short.1.check-a.sidecar
 
 - **Two frames share one `framecounter` after every restart:** `updateobjects()` does not count the frame in which the game restarts (last life lost, or level won). A tape finds its keys by `framecounter`, so a key that was first pressed in the first frame of the new game is played back one frame early.
   - **Why this matters:** Nothing but the `keys` field of the dump differs, because the plane is gone in that frame. A C# tape reader has to do the same. In a dump, only `frame_index` numbers every frame differently.
+
+- **Reads and writes past the ends of the ground:** None of this is reached by a recording, and what it does depends on what the linker put next to the array. C# throws an exception instead.
+  - `Frag::update()` reads `ground[x]` before it checks that `x` is on the map. Swapping the two checks gives the same result, because the fragment disappears in both cases.
+  - A bomb close to the right edge (`x` from 2993) reads up to seven columns past the end in `checkcollisions()` and `crashed()`. If it explodes there, `crater()` also changes columns past the end.
+
+- **Collision masks are read past their end, but it never matters:** `collided()` reads two bytes at a time and can touch the byte behind the last one of a mask. The result does not depend on that byte, tested for all sizes and overlaps with random masks.
+  - The same test shows that `collided()` is nothing more than "some pixel is set in both masks". The lowest bit of a byte is its leftmost pixel. C# can write it that way.
+
+- **Lives go on counting after the game is over:** While "THE END" is shown, `Playerplane::update()` takes a life in every frame, down to about -20.
+  - **Why this matters:** The number is in the dumps, so C# has to count the same way.
+
+- **`Plane::init()` reads `state` before anything has set it:** The constructor calls `init()`, which fills up the plane if `state` happens to be `CRASHED`. The constructor fills it up right afterwards anyway, so it makes no difference.
+
+- **Destroying the last target can still lose the game:** `endgame()` makes the player the loser if the plane is on its last life and already falling or crashed.

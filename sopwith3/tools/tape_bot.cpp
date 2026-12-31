@@ -339,7 +339,7 @@ int novice()
   const int phase = frame % 240;
   if (phase < 70) return turn_to(VERTICAL_ANGLE) | KEY_ACCEL;
   if (phase < 110) return steer(1700, 120, 0) | KEY_BOMB;
-  if (phase < 150) return turn_to(VERTICAL_ANGLE) | KEY_BRAKE;
+  if (phase < 165) return turn_to(VERTICAL_ANGLE) | KEY_BRAKE;
   return steer(1300, 120, 0) | KEY_FIRE;
 }
 

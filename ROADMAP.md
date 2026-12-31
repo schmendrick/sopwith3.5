@@ -39,7 +39,15 @@ This comes before any C#, so the dump format changes only once. The list is clos
 **Coverage**
 
 - [x] Generate tapes with a script, all ending with the quit key. Targeted ones for what the four never reach: targets that shoot (needs level 1 or higher), the brake, losing the last life in a crash, novice mode, winning against the computer. Plus random ones that start from a valid take-off, because purely random keys mostly crash early
-- [ ] Measure line coverage of the game logic with gcov and list the unreached lines that matter here
+- [x] Measure line coverage of the game logic with gcov and list the unreached lines that matter here
+
+All 18 recordings together reach 980 of the 1082 lines of game rules, the first four alone 930. Nearly all of the rest is Author's Edition, multiplayer, joystick or the second keyboard layout. What a normal game can do and no recording shows:
+
+- Anything at the ends of the map: a bomb leaving it (`bomb.cpp:60`), a bullet or fragment flying out sideways (`bullet.cpp:50`, `frag.cpp:74`), the autopilot looking past the end (`aim()`, `plane.cpp:498`)
+- The last enemy target is destroyed while the player's own plane is down: a win after the crash (`player.cpp:90`), or a loss on the last life (`endgame()`, `sopwith.cpp:1245`, and `player.cpp:113`)
+- Firing without ammunition left (`plane.cpp:227`)
+- Winning level 6, after which the level stays the same (`restart()`, `sopwith.cpp:1168`)
+- Going home while right above the runway but still too high to land (`plane.cpp:435`)
 
 **Done when** every box above is ticked and `check.ps1` passes with the new references and the generated tapes.
 
