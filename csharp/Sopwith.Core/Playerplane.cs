@@ -8,23 +8,25 @@ sealed class Playerplane : Plane
     /// <summary>The keys this frame acts on. Only the state dump reads it.</summary>
     public Keys Keys;
 
-    public Playerplane(Game game) : base(game, 1270, Rules.Cyan, false)
+    public Playerplane(Game game, int runwayX, int colour, bool runwayLeft) : base(game, runwayX, colour, runwayLeft)
     {
         InfiniteAmmo = InfiniteBombs = game.Mode == GameMode.Novice;
-        Lives = MaxLives = Rules.PlayerLives;
+        Lives = MaxLives = game.Match == null ? Rules.PlayerLives : 1;
     }
 
     public override bool Update()
     {
+        bool alone = Game.Match == null;
         if (EndStatus != EndStatus.NotFinished && --EndCounter <= 0)
-            Game.Status = Game.Quitting ? GameStatus.Exiting : GameStatus.Restarting;
+            Game.Status = Game.Quitting || !alone ? GameStatus.Exiting : GameStatus.Restarting;
         Keys = Game.Keys;
-        ProcessKeys();
+        ProcessKeys(Keys);
         if (State == PlaneState.Crashed && HitCounter <= 0)
         {
-            // Goes on below 0 while the end of the game is shown.
-            --Lives;
-            if (EndStatus != EndStatus.Winner && (Life <= Rules.Quit || Lives <= 0))
+            // Goes on below 0 while the end of the game is shown. With several players, lives are not counted.
+            if (alone)
+                --Lives;
+            if (EndStatus != EndStatus.Winner && (Life <= Rules.Quit || (alone && Lives <= 0)))
             {
                 if (EndStatus == EndStatus.NotFinished)
                     Game.Lose(this);
@@ -39,50 +41,11 @@ sealed class Playerplane : Plane
         return base.Update();
     }
 
-    void ProcessKeys()
+    protected override void SteerAfterTheEnd()
     {
-        Flaps = 0;
-        Bombing = false;
-        Firing = false;
-        if (State == PlaneState.Crashed)
-            return;
-        if (State != PlaneState.Falling)
-        {
-            if (EndStatus != EndStatus.NotFinished)
-            {
-                if (EndStatus == EndStatus.Loser)
-                    GoHome();
-                return;
-            }
-            if (Keys.HasFlag(Keys.Break))
-            {
-                Life = Rules.Quit;
-                GoingHome = false;
-                if (AtHome)
-                {
-                    State = PlaneState.Crashed;
-                    HitCounter = 0;
-                }
-                Game.Quitting = true;
-            }
-            if (Keys.HasFlag(Keys.GoHome) && State == PlaneState.Flying)
-                GoingHome = true;
-        }
-        if (Keys.HasFlag(Keys.Climb))
-            ++Flaps;
-        if (Keys.HasFlag(Keys.Descend))
-            --Flaps;
-        if (Keys.HasFlag(Keys.Flip))
-            Inverted = !Inverted;
-        if (Keys.HasFlag(Keys.Brake) && Throttle > 0)
-            --Throttle;
-        if (Keys.HasFlag(Keys.Accelerate) && Throttle < Rules.MaxThrottle)
-            ++Throttle;
-        if ((Keys & (Keys.Climb | Keys.Descend | Keys.Flip | Keys.Brake | Keys.Accelerate)) != 0)
-            GoingHome = false;
-        Firing = Keys.HasFlag(Keys.Fire);
-        Bombing = Keys.HasFlag(Keys.Bomb);
-        if (GoingHome)
+        if (EndStatus == EndStatus.Loser)
             GoHome();
     }
+
+    protected override void Quit() => Game.Quitting = true;
 }

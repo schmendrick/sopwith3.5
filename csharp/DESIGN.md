@@ -58,7 +58,9 @@ My first choice was `ppy.SDL3-CS`. Grok and Claude Opus were asked to knock it d
 
 - `Picture` in `Sopwith.Core` draws every pixel into an array of 640x400 colour numbers. *Other option:* one texture per sprite, drawn by SDL. That is the modern way, but the result could not be compared pixel by pixel.
 - **The picture is drawn between moving and collisions,** as in the original. `Game.Step()` therefore calls back at that moment. *Other option:* draw after the step. Everything would show the state after the collisions, which the original shows one frame later.
-- SDL scales the picture without blurring it. The window has the original's 640x400, times the scaling set in Windows. *Other option:* a window size that can be changed. That is planned for step 5.
+- SDL scales the picture without blurring it. The window has the picture's size, times the scaling set in Windows, as far as it fits on the screen.
+- `-W` makes the picture wider than the original's 640, `-Wfull` as wide as the screen. It shows and sounds more of the world, and the rules stay the same. The height stays 400.
+- `-G` draws the PCX files of the old Allegro version instead of the original pictures. Hits are still decided by the original shapes, so tapes play the same. Only the plane in level flight is drawn, and the other angles are turned from it, as Allegro did.
 
 ### Sound
 
@@ -84,6 +86,16 @@ My first choice was `ppy.SDL3-CS`. Grok and Claude Opus were asked to knock it d
 
 ### Not in the first version
 
-- Joystick, and the second menu that asks for it
+- Joystick, and the second menu that asks for it. Decided since: the C# version will not have a joystick. The C++ version keeps its code
 - The keyboard mode without key releases ("non-IBM keyboard")
 - Author's Edition and multiplayer, as decided before
+
+## Several players (added later)
+
+- **Only the keys travel.** Every computer runs the whole game. In each frame each player sends theirs to the host, which sends the keys of all back. *Other option:* the host calculates and sends the state, which would be much more data and a second way to play the game.
+- **The connection is TCP on port 3847**, in `Sopwith.Core/Link.cs`. The game waits for the slowest player, so it needs a fast network. *Other option:* UDP with delayed keys, which copes better with the internet.
+- **Players join only at the start.** The original let them join later.
+- A player who leaves or is silent for 10 seconds is dropped. Without the host, each of the others goes on alone, also when three or more were playing.
+- There is no password: whoever reaches the port before the game starts can join.
+- **The rules are those of the original,** including that the plane of another player does not fly home after losing, while your own does.
+- **The C++ version is still the reference.** It has no network here, so `SOPWITH_REMOTE` gives it the keys of the other players from tapes. `check.ps1` also plays three of these games over a connection within the computer.

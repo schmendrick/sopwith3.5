@@ -79,6 +79,57 @@ abstract class Plane : GameObject
 
     public override bool Update() => UpdatePlane();
 
+    /// <summary>What the keys of a human player do.</summary>
+    protected void ProcessKeys(Keys keys)
+    {
+        Flaps = 0;
+        Bombing = false;
+        Firing = false;
+        if (State == PlaneState.Crashed)
+            return;
+        if (State != PlaneState.Falling)
+        {
+            if (EndStatus != EndStatus.NotFinished)
+            {
+                SteerAfterTheEnd();
+                return;
+            }
+            if (keys.HasFlag(Keys.Break))
+            {
+                Life = Rules.Quit;
+                GoingHome = false;
+                if (AtHome)
+                {
+                    State = PlaneState.Crashed;
+                    HitCounter = 0;
+                }
+                Quit();
+            }
+            if (keys.HasFlag(Keys.GoHome) && State == PlaneState.Flying)
+                GoingHome = true;
+        }
+        if (keys.HasFlag(Keys.Climb))
+            ++Flaps;
+        if (keys.HasFlag(Keys.Descend))
+            --Flaps;
+        if (keys.HasFlag(Keys.Flip))
+            Inverted = !Inverted;
+        if (keys.HasFlag(Keys.Brake) && Throttle > 0)
+            --Throttle;
+        if (keys.HasFlag(Keys.Accelerate) && Throttle < Rules.MaxThrottle)
+            ++Throttle;
+        if ((keys & (Keys.Climb | Keys.Descend | Keys.Flip | Keys.Brake | Keys.Accelerate)) != 0)
+            GoingHome = false;
+        Firing = keys.HasFlag(Keys.Fire);
+        Bombing = keys.HasFlag(Keys.Bomb);
+        if (GoingHome)
+            GoHome();
+    }
+
+    protected virtual void SteerAfterTheEnd() { }
+
+    protected virtual void Quit() { }
+
     bool UpdatePlane()
     {
         if (Collided)
@@ -169,7 +220,8 @@ abstract class Plane : GameObject
                 stalled = true;
             }
         }
-        if (EndStatus == EndStatus.Winner || Game.Player.EndStatus == EndStatus.Winner)
+        if (EndStatus == EndStatus.Winner ||
+            (Game.Match == null && Game.Player.EndStatus == EndStatus.Winner))
             return true;
         if (Life <= 0 && !AtHome)
         {

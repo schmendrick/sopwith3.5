@@ -6,11 +6,13 @@ namespace Sopwith.Core;
 sealed class Computerplane : Plane
 {
     readonly int territoryLeft, territoryRight;
-    Plane? enemy;
+    readonly bool everywhere;
+    GameObject? enemy;
 
-    public Computerplane(Game game, int runwayX, bool runwayLeft, int territoryLeft, int territoryRight)
-        : base(game, runwayX, Rules.Magenta, runwayLeft)
+    public Computerplane(Game game, int runwayX, int colour, bool runwayLeft, int territoryLeft, int territoryRight,
+        bool everywhere = false) : base(game, runwayX, colour, runwayLeft)
     {
+        this.everywhere = everywhere;
         this.territoryLeft = territoryLeft;
         this.territoryRight = territoryRight;
         InfiniteFuel = InfiniteAmmo = InfiniteBombs = true;
@@ -18,11 +20,11 @@ sealed class Computerplane : Plane
 
     public override bool Update()
     {
-        Playerplane player = Game.Player;
-        // Remembers the player's plane until it flies again itself.
-        if (player.Active && player.EndStatus == EndStatus.NotFinished &&
-            player.X.Integer >= territoryLeft && player.X.Integer <= territoryRight)
-            enemy = player;
+        // Remembers the nearest enemy until it flies again itself. With several players, targets are enemies too.
+        foreach (GameObject obj in Game.Objects)
+            if (obj is Plane { Active: true, EndStatus: EndStatus.NotFinished } ||
+                (Game.Match != null && obj is Target { Destroyed: false }))
+                Alert(obj);
         Flaps = 0;
         Bombing = false;
         Firing = false;
@@ -38,6 +40,14 @@ sealed class Computerplane : Plane
         return base.Update();
     }
 
+    void Alert(GameObject obj)
+    {
+        if (Colour != obj.Colour &&
+            (everywhere || (obj.X.Integer >= territoryLeft && obj.X.Integer <= territoryRight)) &&
+            (enemy == null || Math.Abs(obj.X.Integer - X.Integer) < Math.Abs(enemy.X.Integer - X.Integer)))
+            enemy = obj;
+    }
+
     void Pilot()
     {
         if (enemy != null)
@@ -47,7 +57,7 @@ sealed class Computerplane : Plane
         enemy = null;
     }
 
-    void Attack(Plane target)
+    void Attack(GameObject target)
     {
         if (target.Speed != 0)
             Aim(target.X.Integer - Fixed.Cos(Rules.Close, target.Angle).Integer,

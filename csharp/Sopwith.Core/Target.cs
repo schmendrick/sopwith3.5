@@ -33,14 +33,20 @@ sealed class Target : GameObject
     public override bool Update()
     {
         Firing = false;
-        Playerplane plane = Game.Player;
-        if (Game.Level != 0 && !Destroyed && plane.Active && Colour != plane.Colour &&
-            (Game.Level > 1 || (Game.FrameCounter & 1) == 1))
-        {
-            int distance = Range(X.Integer, Y.Integer, plane.X.Integer, plane.Y.Integer);
-            if (distance > 0 && distance < Game.TargetRangeSquared)
-                ShootAhead(plane);
-        }
+        if (Game.Level != 0 && !Destroyed && (Game.Level > 1 || (Game.FrameCounter & 1) == 1))
+            // Alone, only the player is shot at. With several players, every plane of the other side is.
+            foreach (GameObject obj in Game.Objects)
+            {
+                if (obj is not Plane { Active: true } plane || (Game.Match == null && plane is Computerplane) ||
+                    Colour == plane.Colour)
+                    continue;
+                int distance = Range(X.Integer, Y.Integer, plane.X.Integer, plane.Y.Integer);
+                if (distance > 0 && distance < Game.TargetRangeSquared)
+                {
+                    ShootAhead(plane);
+                    break;
+                }
+            }
         HitCounter = Math.Max(HitCounter - 1, 0);
         Sprite = Destroyed ? Sprites.Debris[Side] : Sprites.Target[Side][(int)Type];
         Mask = Destroyed ? Masks.Debris : Masks.Target[(int)Type];

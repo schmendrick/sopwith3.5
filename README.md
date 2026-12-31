@@ -33,6 +33,32 @@ Needs the .NET 10 SDK. Without an option after `--` it starts with the title scr
 dotnet run --project csharp/Sopwith -c Release -- -c
 ```
 
+`-W1920` widens the screen from 640 pixels to 1920, up to 6000, and shows more of the world. `-Wfull` makes it as wide as your screen:
+
+```powershell
+dotnet run --project csharp/Sopwith -c Release -- -c -Wfull
+```
+
+`-G` shows the graphics with more colours that are in `sopwith3/data/images`. They only change the look, so hits are decided as before. To use your own, give a folder: `-Gmy-pictures`. A picture is a PCX file with 256 colours, named like the ones there, and the first colour is transparent.
+
+```powershell
+dotnet run --project csharp/Sopwith -c Release -- -c -Wfull -G
+```
+
+### Several players
+
+One computer starts the game, the others join it over the network. `-R2` makes the host wait for two others, up to seven, and `-E2` adds two planes flown by the computer. Windows may ask whether the host is allowed to accept connections.
+
+```powershell
+dotnet run --project csharp/Sopwith -c Release -- -S
+```
+
+On the other computer, with the name or address of the host after `-A`:
+
+```powershell
+dotnet run --project csharp/Sopwith -c Release -- -C -ATHEHOST
+```
+
 Keys: X faster, Z slower, `,` climb, `/` descend, `.` flip, Space fire, B bomb, H fly home, S sound, Esc quit. They are named after a US keyboard. On other keyboards, use the keys in the same places.
 
 ## Check that everything still works
@@ -46,7 +72,7 @@ powershell -ExecutionPolicy Bypass -File check.ps1
 ## Scope (current)
 
 - In scope: the C++ game as the reference, replay checks, and the C# port in this repository.
-- Out of scope: new gameplay before the port matches (that includes multiplayer, which comes later), and platforms other than Windows 11.
+- Out of scope: platforms other than Windows 11.
 
 ## Build Toolchain Requirement
 

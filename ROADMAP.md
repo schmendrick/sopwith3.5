@@ -56,7 +56,7 @@ All 18 recordings together reach 980 of the 1082 lines of game rules, the first 
 
 .NET 10, in this repository, no graphics or sound. It reads a `.tape` and writes a `.sidecar`. Progress is measured as the first differing frame of each recording.
 
-Only the standard rules: no Author's Edition and no multiplayer. Keep the whole game state in one `Game` object with a step per frame, not in static fields. Apart from that, stay close to the functions and the order of the original.
+Only the standard rules: no Author's Edition, and at first no multiplayer. Keep the whole game state in one `Game` object with a step per frame, not in static fields. Apart from that, stay close to the functions and the order of the original.
 
 - [x] **Frame 1 matches everywhere:** number types, ground, tape reader, dump writer, level setup, planes, targets, flocks, birds, oxen
 - [x] **`bird` matches:** flight, crash, collisions, fragments, smoke. It has no bombs, bullets or enemy planes
@@ -96,7 +96,7 @@ Traps:
 ## 4. Make it playable
 
 - [x] Choose the graphics, sound and input library: SDL3, see `csharp/DESIGN.md`
-- [x] Graphics, input, sound, menus (the joystick is still missing)
+- [x] Graphics, input, sound, menus. No joystick: decided, the C# version will not have it
 - [x] Same game speed, and the same one-frame key delay as the original. Tapes cannot prove either. Both versions draw a picture every 109.8 ms, and Felix played both and found them the same
 
 **Done when** a game recorded in C# replays identically in C++ with the same options, and it feels the same to play.
@@ -105,11 +105,12 @@ Traps:
 
 New features start here. Ideas go below until then.
 
-- **Multiplayer: decided, it belongs in the final product.** The C++ version here is built without a network library. `getremotekeys()` in `network.cpp` is a stub that returns 0: a test version could read the other players' keys from a file and so make multiplayer references. That would check the rules (`gamemode==MULTIPLE`), not the network code. Not tried yet
-- Settable window size (a C++ version exists on the `extensions` branch)
+- [x] Multiplayer in the C# version: `-S` and `-C -A<host>`, see `csharp/DESIGN.md`. The rules match the C++ version in five recordings of two to six planes. Not tried yet between two real computers
+- [x] Settable screen width, `-W`, as on the C++ `extensions` branch
+- [x] The graphics with more colours, `-G`, which only the old Allegro version showed
 
 ## Out of scope
 
-- The C++ network code. It stays in the tree, untested.
+- The C++ network code. It stays in the tree, untested. The C# version has its own.
 - Platforms other than Windows 11.
 - For now, the `-D` rules ("Author's Edition"): different physics and combat, including wounded planes. They can follow once the standard rules match.

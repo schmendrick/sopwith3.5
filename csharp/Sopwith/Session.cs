@@ -1,6 +1,8 @@
 // Sopwith 3.5, a C# port of Sopwith 3. GPL version 2 or later, see sopwith3/copying.txt.
 // Copyright (C) 1984-2000 David L. Clark, 1999-2001 Andrew Jenner, 2001-2003 Jornand de Buisonjé
 
+using System.Net;
+using System.Net.Sockets;
 using SDL3;
 using Sopwith.Core;
 
@@ -12,15 +14,23 @@ sealed class Session(Options options, Window window, Speaker speaker)
     const int TicksPerFrame = 2;
     const int TicksPerLife = 5;
 
-    readonly Picture picture = new();
-    readonly SoundSystem sounds = new(options.Sound);
+    readonly Picture picture = new(options.Width, options.GraphicsFolder is { } folder ? new(folder) : null);
+    readonly SoundSystem sounds = new(options.Sound, options.Width);
     readonly Clock clock = new();
     Game? game;
+    Link? link;
+    int ticks;
 
     public void Run()
     {
-        if ((options.Mode ?? AskForMode()) is GameMode mode)
+        if ((options.Mode ?? AskForMode()) is not GameMode mode)
+            return;
+        if (mode != GameMode.Multiple)
             Play(mode);
+        else if ((options.Host ?? AskForSide()) is bool host)
+            using (link = Connect(host))
+                if (link != null)
+                    Play(mode);
     }
 
     /// <summary>Null if the player wants to quit.</summary>
@@ -44,7 +54,54 @@ sealed class Session(Options options, Window window, Speaker speaker)
                 return GameMode.Single;
             if (key == SDL.Keycode.C)
                 return GameMode.Computer;
+            if (key == SDL.Keycode.M)
+                return GameMode.Multiple;
         }
+    }
+
+    /// <summary>True to start a game, false to join one, null to quit.</summary>
+    bool? AskForSide()
+    {
+        picture.DrawMessage("Key: S - Server (start game)", "     C - Client (join game)");
+        window.Show(picture);
+        while (true)
+        {
+            SDL.Keycode key = WaitForKey();
+            if (window.Closed || key == SDL.Keycode.Escape)
+                return null;
+            if (key is SDL.Keycode.S or SDL.Keycode.C)
+                return key == SDL.Keycode.S;
+        }
+    }
+
+    /// <summary>Waits for the other players. Null if the player does not want to wait any longer.</summary>
+    Link? Connect(bool host)
+    {
+        if (!host && options.Address == null)
+            throw new ArgumentException("To join a game, start with -A and the name or address of the host, such as -C -Amypc.");
+
+        using CancellationTokenSource cancel = new();
+        using TcpListener? listener = host ? new(IPAddress.Any, Link.Port) : null;
+        listener?.Start();
+        Task<Link> connecting = listener != null
+            ? Link.HostAsync(listener, options.Others, unchecked((short)DateTimeOffset.UtcNow.ToUnixTimeSeconds()),
+                options.Level, options.Computers, cancel.Token)
+            : Link.JoinAsync(options.Address!, Link.Port, cancel.Token);
+
+        picture.DrawMessage(host ? $"Waiting for players on {Dns.GetHostName()}" : $"Joining {options.Address}",
+            "Esc to quit");
+        window.Show(picture);
+        window.ForgetKeys();
+        while (!connecting.IsCompleted)
+        {
+            WaitForTick();
+            if (window.Closed || window.MenuKey == SDL.Keycode.Escape)
+            {
+                cancel.Cancel();
+                return null;
+            }
+        }
+        return connecting.GetAwaiter().GetResult();
     }
 
     SDL.Keycode WaitForKey()
@@ -58,12 +115,12 @@ sealed class Session(Options options, Window window, Speaker speaker)
     void Play(GameMode mode)
     {
         Tape? tape = options.PlayFrom == null ? null : new Tape(File.ReadAllBytes(options.PlayFrom));
-        short seed = tape?.Seed ?? unchecked((short)DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        short seed = link?.Seed ?? tape?.Seed ?? unchecked((short)DateTimeOffset.UtcNow.ToUnixTimeSeconds());
         using TapeWriter? recorder = options.RecordTo == null ? null : new(File.Create(options.RecordTo), seed);
-        game = new Game(mode, options.Level, seed);
+        game = new Game(mode, link?.Level ?? options.Level, seed, link?.Match);
         window.ForgetKeys();
 
-        int ticks = 0;
+        ticks = 0;
         while (game.Status != GameStatus.Exiting)
         {
             while (ticks < TicksPerFrame)
@@ -84,6 +141,14 @@ sealed class Session(Options options, Window window, Speaker speaker)
             if (tape != null)
                 keys = tape.NextKeys(game.FrameCounter);
             recorder?.Write(game.FrameCounter, keys);
+            if (link != null)
+            {
+                if (ExchangeKeys(keys) is not Keys own)
+                    return;
+                keys = own;
+                // Time spent waiting for the others is not made up.
+                ticks = Math.Min(ticks, TicksPerFrame);
+            }
 
             game.Step(keys, Show);
             sounds.Update(game);
@@ -95,6 +160,23 @@ sealed class Session(Options options, Window window, Speaker speaker)
                 ticks = 0;
             }
         }
+    }
+
+    /// <summary>Sends the keys of this player and waits for the others'. Null if the window is closed.</summary>
+    Keys? ExchangeKeys(Keys keys)
+    {
+        Keys[] all = new Keys[link!.Match.Players];
+        link.Send(keys);
+        while (!link.TryReceive(all))
+        {
+            ticks += WaitForTick();
+            if (window.Closed)
+                return null;
+        }
+        for (int i = 0; i < all.Length; ++i)
+            if (i != link.Match.Local)
+                game!.SetRemoteKeys(i, all[i]);
+        return all[link.Match.Local];
     }
 
     void Show()

@@ -3,7 +3,13 @@
 
 namespace Sopwith.Core;
 
-public enum GameMode { Single, Computer, Novice }
+public enum GameMode { Single, Computer, Novice, Multiple }
+
+/// <summary>A game of several players.</summary>
+/// <param name="Players">Humans in the game, 2 to 8. Their positions count from 0, and even ones are cyan.</param>
+/// <param name="Local">The position of the player at this computer.</param>
+/// <param name="Computers">Planes that the computer flies on top, as far as there are runways.</param>
+public sealed record Match(int Players, int Local, int Computers = 0);
 
 public enum GameStatus { Playing, Restarting, Exiting }
 
@@ -20,6 +26,8 @@ public enum Keys
     Bomb = 0x100,
     GoHome = 0x200,
     Break = 0x800,
+    /// <summary>Not a key: the other player is gone.</summary>
+    Disconnect = 0x8000,
 }
 
 /// <summary>The numbers of the original's def.h.</summary>
@@ -32,6 +40,7 @@ static class Rules
     public const int PlaneWidth = 16;
     public const int PlaneHeight = 16;
     public const int PlayerLives = 5;
+    public const int MaxPlanes = 8;
     public const int MaxAmmo = 200;
     public const int MaxBombs = 5;
     public const int MaxFuel = 3 * MaxX;

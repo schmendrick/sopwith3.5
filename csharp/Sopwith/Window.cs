@@ -11,19 +11,20 @@ namespace Sopwith;
 sealed class Window : IDisposable
 {
     readonly IntPtr window, renderer, texture;
-    readonly int[] row = new int[Picture.Width];
+    readonly int[] row;
 
-    public Window()
+    public Window(int width)
     {
-        // The original's size, but as large as Windows shows everything else.
-        float scale = SDL.GetDisplayContentScale(SDL.GetPrimaryDisplay());
-        if (scale <= 0)
-            scale = 1;
-        Check(SDL.CreateWindowAndRenderer("Sopwith 3.5", (int)(Picture.Width * scale), (int)(Picture.Height * scale), 0,
+        row = new int[width];
+        // The original's height, but as large as Windows shows everything else, as far as it fits on the display.
+        (float scale, SDL.Rect usable) = Display();
+        if (usable.W > 0)
+            scale = Math.Min(scale, (float)usable.W / width);
+        Check(SDL.CreateWindowAndRenderer("Sopwith 3.5", (int)(width * scale), (int)(Picture.Height * scale), 0,
             out window, out renderer));
-        Check(SDL.SetRenderLogicalPresentation(renderer, Picture.Width, Picture.Height,
+        Check(SDL.SetRenderLogicalPresentation(renderer, width, Picture.Height,
             SDL.RendererLogicalPresentation.Letterbox));
-        texture = SDL.CreateTexture(renderer, SDL.PixelFormat.ARGB8888, SDL.TextureAccess.Streaming, Picture.Width,
+        texture = SDL.CreateTexture(renderer, SDL.PixelFormat.ARGB8888, SDL.TextureAccess.Streaming, width,
             Picture.Height);
         Check(texture != IntPtr.Zero);
         Check(SDL.SetTextureScaleMode(texture, SDL.ScaleMode.PixelArt));
@@ -35,6 +36,24 @@ sealed class Window : IDisposable
             SDL.DestroySurface(icon);
         }
         SDL.HideCursor();
+    }
+
+    /// <summary>The width of picture that fills the primary display from left to right.</summary>
+    public static int WidthOfDisplay()
+    {
+        (float scale, SDL.Rect usable) = Display();
+        int width = (int)(usable.W / scale) / 2 * 2;
+        return Math.Clamp(width, Picture.OriginalWidth, Picture.MaxWidth);
+    }
+
+    /// <summary>How large Windows shows things on the primary display, and the space it leaves for windows.</summary>
+    static (float Scale, SDL.Rect Usable) Display()
+    {
+        uint display = SDL.GetPrimaryDisplay();
+        float scale = SDL.GetDisplayContentScale(display);
+        if (!SDL.GetDisplayUsableBounds(display, out SDL.Rect usable))
+            usable = default;
+        return (scale > 0 ? scale : 1, usable);
     }
 
     public Keyboard Keyboard { get; } = new();
@@ -57,8 +76,8 @@ sealed class Window : IDisposable
         Check(SDL.LockTexture(texture, IntPtr.Zero, out IntPtr pixels, out int pitch));
         for (int y = 0; y < Picture.Height; ++y)
         {
-            for (int x = 0; x < Picture.Width; ++x)
-                row[x] = unchecked((int)Picture.Palette[picture.Pixels[y * Picture.Width + x]]);
+            for (int x = 0; x < picture.Width; ++x)
+                row[x] = unchecked((int)picture.Palette[picture.Pixels[y * picture.Width + x]]);
             Marshal.Copy(row, 0, pixels + y * pitch, row.Length);
         }
         SDL.UnlockTexture(texture);

@@ -46,7 +46,14 @@ public sealed class SoundSystem
     /// <summary>The tone a shot returns to. All shots share it.</summary>
     ushort shotTone;
 
-    public SoundSystem(bool enabled) => Enabled = enabled;
+    /// <summary>Only what is on the screen is heard, so a wider screen hears more.</summary>
+    readonly int screenWidth;
+
+    public SoundSystem(bool enabled, int screenWidth = Picture.OriginalWidth)
+    {
+        Enabled = enabled;
+        this.screenWidth = screenWidth;
+    }
 
     public bool Enabled { get; private set; }
 
@@ -77,7 +84,7 @@ public sealed class SoundSystem
     {
         foreach (GameObject obj in game.Objects)
         {
-            if (!Picture.IsOnScreen(game, obj))
+            if (!Picture.IsOnScreen(game, obj, screenWidth))
                 continue;
             switch (obj)
             {

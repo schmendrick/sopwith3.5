@@ -1,9 +1,13 @@
 # Dot-source this. Reads the one list of recordings, tests/replay/recordings.csv, which the C# port reads as well.
 
 function Get-GameOptions($Recording) {
-  $modes = @{ single = "-s"; computer = "-c"; novice = "-n" }
+  $modes = @{ single = "-s"; computer = "-c"; novice = "-n"; multiple = "-m" }
   if (-not $modes.ContainsKey($Recording.mode)) { throw "$($Recording.name): unknown mode '$($Recording.mode)'" }
   $options = @($modes[$Recording.mode], "-g$([int]$Recording.level)")
+  if ($Recording.mode -eq "multiple") {
+    $options = @("-m", "-S", "-g$([int]$Recording.level)")
+    if ($Recording.network -match "computers=(\d+)") { $options += "-E$($Matches[1])" }
+  }
   switch ($Recording.rules) {
     "standard" { }
     "author" { $options += "-D" }
@@ -20,6 +24,8 @@ function Get-Recordings([string]$GameDir) {
       Tape    = Join-Path $GameDir $r.tape
       Options = [string[]](Get-GameOptions $r)
       Bot     = $r.bot
+      # For several players: the position here and the tapes of the others, with full paths.
+      Network = [string]$r.network -replace "=(?=tests)", "=$GameDir\"
     }
   }
 }

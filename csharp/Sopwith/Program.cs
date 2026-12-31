@@ -20,7 +20,9 @@ static class Program
             }
             if (!SDL.Init(SDL.InitFlags.Video | SDL.InitFlags.Audio) && !SDL.Init(SDL.InitFlags.Video))
                 throw new InvalidOperationException("SDL: " + SDL.GetError());
-            using Window window = new();
+            if (options.FullWidth)
+                options.Width = Window.WidthOfDisplay();
+            using Window window = new(options.Width);
             using Speaker speaker = new();
             new Session(options, window, speaker).Run();
             return 0;

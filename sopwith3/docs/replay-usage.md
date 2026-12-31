@@ -127,3 +127,7 @@ $env:SOPWITH_FIXED_STEP = "1"
 To watch a recording, start it without them: `.\sopwith3.exe --% -vbomb -s -i`. Mode `computer` needs `-c` instead of `-s`, `novice` needs `-n`, and level 2 needs `-g2`.
 
 To renew a reference after an intended change of the dump, name it: `check.ps1 -Renew bomb,full`.
+
+## Several players
+
+The C++ version is built without a network. For reference games, the environment variable `SOPWITH_REMOTE` gives it the keys of the other players from tapes: `local=1;0=C:/a.tape;2=C:/b.tape` is this player's position, then a tape for every other position. Start the game with `-m -S`, and `-v` for this player's own tape. In `tests/replay/recordings.csv`, the column `network` holds the same text, with `computers=#` for `-E#`.

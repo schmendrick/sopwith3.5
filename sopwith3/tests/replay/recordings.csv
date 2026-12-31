@@ -1,4 +1,4 @@
-name,tape,mode,level,rules,bot
+name,tape,mode,level,rules,bot,network
 bomb,bomb.tape,single,0,standard,
 bird,bird.tape,single,0,standard,
 computer,computer.tape,computer,0,standard,
@@ -18,3 +18,8 @@ random-6,tests/replay/tapes/random-6.tape,computer,3,standard,random:6:500
 random-7,tests/replay/tapes/random-7.tape,single,5,standard,random:7:500
 random-8,tests/replay/tapes/random-8.tape,computer,0,standard,random:8:500
 slope,tests/replay/tapes/slope.tape,computer,4,standard,win:539:200
+multi-2,full.tape,multiple,0,standard,,local=0;1=tests/replay/tapes/random-3.tape
+multi-2-second,tests/replay/tapes/random-3.tape,multiple,0,standard,,local=1;0=tests/replay/tapes/random-1.tape
+multi-targets,tests/replay/tapes/targets-level1.tape,multiple,3,standard,,local=0;1=tests/replay/tapes/targets-level3.tape
+multi-4,tests/replay/tapes/random-2.tape,multiple,2,standard,,local=2;0=tests/replay/tapes/random-4.tape;1=tests/replay/tapes/random-6.tape;3=tests/replay/tapes/random-8.tape
+multi-computers,tests/replay/tapes/win-computer.tape,multiple,1,standard,,local=0;computers=4;1=tests/replay/tapes/random-7.tape

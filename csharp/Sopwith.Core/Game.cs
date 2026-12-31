@@ -5,13 +5,23 @@ namespace Sopwith.Core;
 
 /// <summary>
 /// The rules of Sopwith 3 without graphics, sound and input. Everything a game consists of is in this object.
-/// Not ported: Author's Edition (-D) and multiplayer.
+/// Not ported: Author's Edition (-D). Each computer in a game of several players has its own Game, and all stay equal
+/// because each is given the keys of all players.
 /// </summary>
 public sealed class Game
 {
     internal readonly int[] Ground = new int[Rules.MaxX];
     internal readonly List<GameObject> Objects = [];
     internal Playerplane Player = null!;
+
+    /// <summary>The planes whose scores count and are shown: the first cyan one, and in a game of several players the
+    /// first magenta one.</summary>
+    internal Plane[] ScorePlanes = [];
+
+    internal readonly Match? Match;
+
+    /// <summary>The keys of the other players in this frame, by position.</summary>
+    internal readonly Keys[] RemoteKeys = new Keys[Rules.MaxPlanes];
 
     internal readonly GameMode Mode;
 
@@ -31,8 +41,14 @@ public sealed class Game
     short savedScore;
     int nextObjectId;
 
-    public Game(GameMode mode, int level, short seed)
+    public Game(GameMode mode, int level, short seed, Match? match = null)
     {
+        if ((mode == GameMode.Multiple) != (match != null))
+            throw new ArgumentException("A game of several players, and only that, needs a match.", nameof(match));
+        if (match != null && (match.Players is < 2 or > Rules.MaxPlanes || match.Local < 0 ||
+            match.Local >= match.Players || match.Computers < 0))
+            throw new ArgumentOutOfRangeException(nameof(match));
+        Match = match;
         Mode = mode;
         Level = level;
         Seed = seed;
@@ -50,6 +66,13 @@ public sealed class Game
     internal int CourseAdjustment => (FrameCounter & 0x1f) < 16 ? 16 : 0;
 
     internal int NextObjectId() => nextObjectId++;
+
+    /// <summary>A short summary of where everything is, to compare the games of several computers.</summary>
+    public string Fingerprint() => string.Join(';', Objects.Select(o => $"{o.Id}:{o.X.Integer},{o.Y.Integer},{o.Angle}")) +
+        "|" + string.Join(',', ScorePlanes.Select(p => p.Score));
+
+    /// <summary>Gives the keys of another player for the next <see cref="Step"/>.</summary>
+    public void SetRemoteKeys(int position, Keys keys) => RemoteKeys[position] = keys;
 
     /// <summary>Plays one frame. After a frame that ended with <see cref="GameStatus.Restarting"/>, the next one belongs
     /// to a new game or level.</summary>
@@ -71,12 +94,15 @@ public sealed class Game
     {
         OriginalGround.Heights.CopyTo(Ground, 0);
         Objects.Clear();
-        Add(Objects, Player = new Playerplane(this));
+        if (Match == null)
+            Add(Objects, Player = new Playerplane(this, 1270, Rules.Cyan, false));
+        else
+            AddPlanesOfAll(Match);
         if (Mode == GameMode.Computer)
         {
-            Add(Objects, new Computerplane(this, 1720, true, 1155, 2088));
-            Add(Objects, new Computerplane(this, 588, false, 0, 1154));
-            Add(Objects, new Computerplane(this, 2456, true, 2089, Rules.MaxX));
+            Add(Objects, new Computerplane(this, 1720, Rules.Magenta, true, 1155, 2088));
+            Add(Objects, new Computerplane(this, 588, Rules.Magenta, false, 0, 1154));
+            Add(Objects, new Computerplane(this, 2456, Rules.Magenta, true, 2089, Rules.MaxX));
         }
         ReadOnlySpan<(int X, int Colour, TargetType Type)> targets =
         [
@@ -101,8 +127,16 @@ public sealed class Game
             (2678, Rules.Magenta, TargetType.Flag),
             (2763, Rules.Magenta, TargetType.Chimney),
         ];
-        foreach (var (x, colour, type) in targets)
-            Add(Objects, new Target(this, x, colour, type));
+        Plane[] planes = [.. Objects.OfType<Plane>()];
+        ScorePlanes = Match == null
+            ? [Player]
+            : [planes.First(p => p.Colour == Rules.Cyan), planes.First(p => p.Colour == Rules.Magenta)];
+        // In a game of several players, the targets on the left belong to the cyan side.
+        for (int i = 0; i < targets.Length; ++i)
+        {
+            var (x, colour, type) = targets[i];
+            Add(Objects, new Target(this, x, Match != null && i < 7 ? Rules.Cyan : colour, type));
+        }
         if (savedScore != 0)
             Player.Score = savedScore;
         savedScore = 0;
@@ -120,6 +154,20 @@ public sealed class Game
         int targetRange = 40 + 10 * Math.Min(Level, 6);
         TargetRangeSquared = targetRange * targetRange;
         Status = GameStatus.Playing;
+    }
+
+    void AddPlanesOfAll(Match match)
+    {
+        ReadOnlySpan<int> runways = [588, 2456, 1270, 1720, 1305, 1685, 1340, 1650];
+        for (int i = 0; i < runways.Length && i < match.Players + match.Computers; ++i)
+        {
+            int colour = i % 2 == 0 ? Rules.Cyan : Rules.Magenta;
+            bool runwayLeft = i % 2 != 0;
+            Plane plane = i == match.Local ? Player = new Playerplane(this, runways[i], colour, runwayLeft)
+                : i < match.Players ? new Remoteplane(this, runways[i], colour, runwayLeft, i)
+                : new Computerplane(this, runways[i], colour, runwayLeft, 0, Rules.MaxX, everywhere: true);
+            Add(Objects, plane);
+        }
     }
 
     /// <summary>
@@ -252,8 +300,16 @@ public sealed class Game
         obj.Children.Clear();
     }
 
-    internal void ScoreDestroyed(GameObject destroyed, int score) =>
-        Player.Score = unchecked((short)(Player.Score + (destroyed.Colour == Rules.Cyan ? -score : score)));
+    internal void ScoreDestroyed(GameObject destroyed, int score)
+    {
+        if (Match == null)
+            Player.Score = unchecked((short)(Player.Score + (destroyed.Colour == Rules.Cyan ? -score : score)));
+        else
+        {
+            Plane other = ScorePlanes[destroyed.Colour == Rules.Cyan ? 1 : 0];
+            other.Score = unchecked((short)(other.Score + score));
+        }
+    }
 
     /// <summary>
     /// Points for or against the player if this is a bullet, a bomb, or a plane that flies or has just been hit.
@@ -270,7 +326,7 @@ public sealed class Game
 
     internal void AllTargetsDestroyed(int colour)
     {
-        if (colour == Player.Colour)
+        if (Match == null && colour == Player.Colour)
             return;
         foreach (Plane plane in Objects.OfType<Plane>())
         {

@@ -23,7 +23,7 @@ $timeoutMs = 30000
 
 $game = Join-Path $PSScriptRoot "sopwith3"
 . (Join-Path $game "scripts\replay\recordings.ps1")
-$recordings = @(Get-Recordings $game | ForEach-Object { @{ Name = $_.Name; Tape = $_.Tape; Options = $_.Options } })
+$recordings = @(Get-Recordings $game | ForEach-Object { @{ Name = $_.Name; Tape = $_.Tape; Options = $_.Options; Network = $_.Network } })
 $golden = Join-Path $game "tests\replay\golden"
 $exe = Join-Path $game "sopwith3.exe"
 $compare = Join-Path $game "replay-compare.exe"
@@ -64,7 +64,7 @@ function Test-Dump([string]$Name, [string]$Actual, [string]$Expected, [string]$P
 
 $msys = if ($env:MSYS2_ROOT) { $env:MSYS2_ROOT } else { "C:\msys64" }
 $saved = @{}
-foreach ($name in "PATH", "SDL_VIDEODRIVER", "SDL_AUDIODRIVER", "SOPWITH_FIXED_STEP") {
+foreach ($name in "PATH", "SDL_VIDEODRIVER", "SDL_AUDIODRIVER", "SOPWITH_FIXED_STEP", "SOPWITH_REMOTE") {
   $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process")
 }
 $work = Join-Path ([IO.Path]::GetTempPath()) ("sopwith-check-" + [Guid]::NewGuid().ToString("N"))
@@ -95,9 +95,11 @@ try {
     $r.Dir = Join-Path $work $r.Name
     New-Item -ItemType Directory -Force -Path $r.Dir | Out-Null
     Copy-Item $r.Tape (Join-Path $r.Dir "$($r.Name).tape")
+    $env:SOPWITH_REMOTE = $r.Network
     $r.Process = Start-Process -FilePath $exe -ArgumentList (@("-v$($r.Name)") + $r.Options) `
       -WorkingDirectory $r.Dir -WindowStyle Hidden -PassThru
     $null = $r.Process.Handle  # keeps ExitCode readable after the process ends
+    $env:SOPWITH_REMOTE = $null
   }
 
   foreach ($r in $recordings) {
@@ -129,6 +131,16 @@ try {
   if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] C#: $($messages -join "`n       ")"; $failed++ }
   foreach ($r in $recordings) {
     Test-Dump "$($r.Name) (C#)" (Join-Path $dumps "$($r.Name).sidecar") (Join-Path $r.Dir "expected.sidecar")
+  }
+
+  # The same games again, over a real connection within this computer.
+  $connected = @("multi-2", "multi-targets", "multi-computers")
+  $dumps = Join-Path $work "network"
+  $messages = & (Join-Path $port "bin\Release\net10.0\Sopwith.Replay.exe") --network `
+    (Join-Path $game "tests\replay\recordings.csv") $dumps @connected
+  if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] network: $($messages -join "`n       ")"; $failed++ }
+  foreach ($r in $recordings | Where-Object { $connected -contains $_.Name }) {
+    Test-Dump "$($r.Name) (network)" (Join-Path $dumps "$($r.Name).sidecar") (Join-Path $r.Dir "expected.sidecar")
   }
 }
 finally {

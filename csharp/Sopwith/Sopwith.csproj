@@ -15,6 +15,7 @@
     <PackageReference Include="SDL3-CS.Windows" Version="[3.4.22]" />
     <ProjectReference Include="..\Sopwith.Core\Sopwith.Core.csproj" />
     <Content Include="..\..\sopwith3\data\images\icon.bmp" Link="icon.bmp" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\sopwith3\data\images\*.pcx" Link="graphics\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

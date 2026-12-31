@@ -1,10 +1,28 @@
-# Handover: steps 1 to 4 of the roadmap
+# Handover: steps 1 to 4 and the first features of step 5
 
-As of 2026-12-31, branch `recordings` (made from `008-replay-deterministic-rng`), not pushed. Steps 1 to 4 are done: the C# version is playable, and `README.md` says how to start it. Only step 5 is left, and nothing of it is started. `check.ps1` plays 19 recordings with the C++ game and with the C# port in about 15 seconds, and all are identical to their references. The sections below up to "Step 3" describe steps 1 and 2, when there were 18 recordings.
+As of 2026-12-31, branch `recordings` (made from `008-replay-deterministic-rng`), not pushed. The C# version is playable and now has a settable screen width, the new graphics and multiplayer. `README.md` says how to start them. `check.ps1` plays 24 recordings with the C++ game and with the C# port, and all are identical to their references. It also plays three of them over a network connection within the computer. The sections from "Decided for step 3" on describe steps 1 to 4, when there were 18 or 19 recordings.
+
+## Step 5 so far
+
+- **Screen width:** `-W1920` or `-Wfull`, up to 6000. It shows and sounds more of the world, the rules and the height stay the same. At 640 the 19 single-player recordings draw and sound as before. Only the menu has a new line.
+- **New graphics:** `-G` draws the PCX files of `sopwith3/data/images`, which only the old Allegro version showed. There are planes, targets and the live ox. Everything else keeps its old picture. Hits use the old shapes, although the factories look taller.
+- **Multiplayer:** `-S` starts a game, `-C -A<host>` joins it. Design and limits are in `csharp/DESIGN.md`. To make references, the C++ game got one test input: `SOPWITH_REMOTE` gives it the other players' keys from tapes (`sopwith3/docs/replay-usage.md`). Its network code is still not built.
+- **Joystick:** decided, the C# version will not have one. The C++ version keeps its code.
+
+**Not confirmed**
+
+- Multiplayer between two real computers. It was only tried on this PC: the recordings over a local connection, and two windows of the game without pressing keys. So nobody has played it yet.
+- What happens to the other players when a game ends, with three or more. The recordings keep everybody connected to the end.
+- Width and new graphics have no lasting test. The pictures were compared and looked at once, with scripts in a temp folder.
+
+**Next**
+
+- Play it on two computers. The second one, the Triton, needs the code first. It could not be reached from the app: it has no SSH connection there.
+- Picture and sound in `check.ps1`, see "Ideas for later".
 
 ## Decided for step 3
 
-The first C# version leaves out Author's Edition (`-D`) and multiplayer. Multiplayer belongs in the final product and is now in step 5 of the roadmap. Author's Edition can follow later, once there are tapes recorded with it.
+The first C# version leaves out Author's Edition (`-D`) and multiplayer. Multiplayer has been added since. Author's Edition can follow later, once there are tapes recorded with it.
 
 ## What changed
 
@@ -132,13 +150,13 @@ Recording works in both directions: the C++ game plays tapes from the C# version
 
 Both versions draw a picture every 109.8 ms on average. Felix played both side by side and found them the same.
 
-Not confirmed: how it sounds through real speakers. In one of three measured runs there was a single gap of half a second, cause unknown. The joystick is missing.
+Not confirmed: how it sounds through real speakers. In one of three measured runs there was a single gap of half a second, cause unknown.
 
 ## Ideas for later
 
 Not done, because the list of step 2 is closed:
 
-- **Picture and sound in `check.ps1`:** they were only compared once, so a later mistake in the drawing or sound code would go unnoticed. Best done before step 5.
+- **Picture and sound in `check.ps1`:** they were only compared once, so a later mistake in the drawing or sound code would go unnoticed. Step 5 has begun without it.
 - **Smooth movement, switchable:** the game calculates 9 frames per second, and the window could draw positions in between. The picture would then be up to 110 ms behind.
 - Tapes for the open rules above. The end of the map and the empty gun are the easy ones.
 - Two values are still missing in the dumps: whether a plane drops a bomb in this frame, and which enemy a computer plane is after. If `computer` differs in C#, the second one would help.

@@ -11,34 +11,54 @@ namespace Sopwith.Core;
 /// </summary>
 public sealed class Picture
 {
-    public const int Width = 640, Height = 400;
+    /// <summary>The original is 640 wide. A wider screen shows more of the world, up to all of it.</summary>
+    public const int OriginalWidth = 640, MaxWidth = Rules.MaxX * Zoom, Height = 400;
 
     // The first four are the two bits of a pixel in the sprites and the title picture.
     const byte Black = 0, Cyan = 1, Magenta = 2, White = 3, Green = 4, Tan = 5, Brown = 6;
 
     const int Zoom = 2;
-    const int WorldWidth = Width / Zoom, WorldHeight = Height / Zoom;
+    const int WorldHeight = Height / Zoom;
 
-    const int MapScaleX = Rules.MaxX * 2 / Width + 1;
     const int WindowBorder = 18;
     const int MapScaleY = Rules.MaxY / (WindowBorder - 2) + 1;
-    const int MapLeft = (Width - Rules.PlaneWidth) / 2;
 
     const int GaugeHeight = 10;
-    const int LivesGaugeX = MapLeft - 25;
-    const int FuelGaugeX = MapLeft - 20;
-    const int BombGaugeX = MapLeft - 15;
-    const int AmmoGaugeX = MapLeft - 10;
-
     const int CharSize = 8;
 
-    public byte[] Pixels { get; } = new byte[Width * Height];
+    /// <summary>Screen pixels and world pixels of the map for one pixel of the screen.</summary>
+    readonly int mapScaleX, mapLeft;
+
+    readonly NewGraphics? graphics;
+
+    public Picture(int width = OriginalWidth, NewGraphics? graphics = null)
+    {
+        if (width < OriginalWidth || width > MaxWidth || width % Zoom != 0)
+            throw new ArgumentOutOfRangeException(nameof(width));
+        Width = width;
+        Pixels = new byte[width * Height];
+        mapScaleX = Rules.MaxX * 2 / width + 1;
+        mapLeft = (width - Rules.PlaneWidth) / 2;
+        this.graphics = graphics;
+        Palette = [.. OriginalPalette, .. graphics?.Colours ?? []];
+    }
+
+    public int Width { get; }
+
+    public byte[] Pixels { get; }
+
+    int WorldWidth => Width / Zoom;
+
+    /// <summary>Centres the title picture and the menu, which have the original's width.</summary>
+    int Margin => (Width - OriginalWidth) / 2;
 
     /// <summary>
     /// The colours of the numbers in <see cref="Pixels"/>, as 0xAARRGGBB. The original asks for 0xc08080 and 0x804000 as
     /// the last two, but its palette of 256 colours only has these.
     /// </summary>
-    public static ReadOnlySpan<uint> Palette =>
+    public uint[] Palette { get; }
+
+    internal static ReadOnlySpan<uint> OriginalPalette =>
         [0xff000000, 0xff00ffff, 0xffff00ff, 0xffffffff, 0xff00ff00, 0xffb692aa, 0xff924900];
 
     public void DrawTitle()
@@ -73,22 +93,34 @@ public sealed class Picture
     {
         Clear();
         const int line = CharSize * Zoom;
-        DrawText(13 * line, 8 * line, White, "S O P W I T H");
-        DrawText(12 * line, 11 * line, Cyan, "BMB");
-        DrawText(16 * line, 11 * line, White, "Compuscience");
-        DrawText(0, 20 * line, White, "Key: S - single player");
-        DrawText(0, 21 * line, White, "     C - single player against computer");
+        DrawText(Margin + 13 * line, 8 * line, White, "S O P W I T H");
+        DrawText(Margin + 12 * line, 11 * line, Cyan, "BMB");
+        DrawText(Margin + 16 * line, 11 * line, White, "Compuscience");
+        DrawText(Margin, 20 * line, White, "Key: S - single player");
+        DrawText(Margin, 21 * line, White, "     C - single player against computer");
+        DrawText(Margin, 22 * line, White, "     M - multiple players on network");
+    }
+
+    /// <summary>A screen like the menu, with these lines below the name of the game.</summary>
+    public void DrawMessage(params ReadOnlySpan<string> lines)
+    {
+        DrawMenu();
+        const int line = CharSize * Zoom;
+        Array.Clear(Pixels, 20 * line * Width, Pixels.Length - 20 * line * Width);
+        for (int i = 0; i < lines.Length; ++i)
+            DrawText(Margin, (20 + i) * line, White, lines[i]);
     }
 
     public void Draw(Game game)
     {
         Clear();
         DrawMapGround();
-        int left = ScreenLeft(game), down = ScreenDown(game);
+        int left = ScreenLeft(game, Width), down = ScreenDown(game);
         foreach (GameObject obj in game.Objects)
         {
-            if (IsOnScreen(game, obj))
-                DrawSprite((obj.X.Integer - left) * Zoom, Height - Zoom - (obj.Y.Integer - down) * Zoom, obj);
+            if (IsOnScreen(game, obj, Width))
+                DrawObject((obj.X.Integer - left) * Zoom, Height - Zoom - (obj.Y.Integer - down) * Zoom, obj,
+                    game.FrameCounter);
             if (obj is Plane or Bomb or Flock or Target { Destroyed: false })
                 DrawMapObject(obj);
         }
@@ -96,26 +128,30 @@ public sealed class Picture
 
         Playerplane player = game.Player;
         byte colour = ColourNumber(player.Colour);
-        DrawText(Width / 20 + (colour == Cyan ? 0 : 7 * CharSize), Height - CharSize, colour,
-            player.Score.ToString(CultureInfo.InvariantCulture).PadRight(6));
-        DrawGauge(LivesGaugeX, player.Lives, player.MaxLives, colour);
-        DrawGauge(FuelGaugeX, player.Life >> 4, Rules.MaxFuel >> 4, colour);
-        DrawGauge(BombGaugeX, player.Bombs, Rules.MaxBombs, colour == Cyan ? Magenta : Cyan);
-        DrawGauge(AmmoGaugeX, player.Ammo, Rules.MaxAmmo, White);
+        foreach (Plane scored in game.ScorePlanes)
+        {
+            byte side = ColourNumber(scored.Colour);
+            DrawText(Width / 20 + (side == Cyan ? 0 : 7 * CharSize), Height - CharSize, side,
+                scored.Score.ToString(CultureInfo.InvariantCulture).PadRight(6));
+        }
+        DrawGauge(mapLeft - 25, player.Lives, player.MaxLives, colour);
+        DrawGauge(mapLeft - 20, player.Life >> 4, Rules.MaxFuel >> 4, colour);
+        DrawGauge(mapLeft - 15, player.Bombs, Rules.MaxBombs, colour == Cyan ? Magenta : Cyan);
+        DrawGauge(mapLeft - 10, player.Ammo, Rules.MaxAmmo, White);
         if (player.EndStatus == EndStatus.Loser)
             DrawText(Width / 2 - 28, Height / 2 - 4, Magenta, "THE END", transparent: true);
     }
 
-    internal static bool IsOnScreen(Game game, GameObject obj)
+    internal static bool IsOnScreen(Game game, GameObject obj, int width)
     {
-        int x = (obj.X.Integer - ScreenLeft(game)) * Zoom;
+        int x = (obj.X.Integer - ScreenLeft(game, width)) * Zoom;
         int y = (obj.Y.Integer - ScreenDown(game)) * Zoom;
-        return x + obj.Width * Zoom > 0 && x < Width && y > 0 && y - obj.Height * Zoom < Height - 1 &&
+        return x + obj.Width * Zoom > 0 && x < width && y > 0 && y - obj.Height * Zoom < Height - 1 &&
             obj.Sprite != null;
     }
 
-    static int ScreenLeft(Game game) => Math.Max(0,
-        Math.Min(game.Player.X.Integer - (WorldWidth - Rules.PlaneWidth) / 2, Rules.MaxX - WorldWidth));
+    static int ScreenLeft(Game game, int width) => Math.Max(0,
+        Math.Min(game.Player.X.Integer - (width / Zoom - Rules.PlaneWidth) / 2, Rules.MaxX - width / Zoom));
 
     static int ScreenDown(Game game) =>
         Math.Max(0, game.Player.Y.Integer - (WorldHeight + Rules.PlaneHeight) / 2);
@@ -153,10 +189,25 @@ public sealed class Picture
     void DrawTitleByte(int pos, byte quad)
     {
         int offset = pos % 0x2000;
-        int x = (offset << 2) % WorldWidth;
+        int x = (offset << 2) % (OriginalWidth / Zoom);
         int y = ((offset / 80) << 1) + (pos >= 0x2000 ? 1 : 0);
         for (int i = 0; i < 4; ++i)
-            SetBlock((x + i) * Zoom, y * Zoom, PixelOfByte(quad, i));
+            SetBlock(Margin + (x + i) * Zoom, y * Zoom, PixelOfByte(quad, i));
+    }
+
+    void DrawObject(int left, int top, GameObject obj, int frameCounter)
+    {
+        if (graphics?.Find(obj.Sprite!, frameCounter) is not { } image)
+        {
+            DrawSprite(left, top, obj);
+            return;
+        }
+        // A new picture can be taller than the original, such as a factory. It stands on the same ground.
+        top += obj.Height * Zoom - image.Height;
+        for (int y = 0; y < image.Height; ++y)
+            for (int x = 0; x < image.Width; ++x)
+                if (image.Pixels[y * image.Width + x] != NewGraphics.Transparent)
+                    SetPixel(left + x, top + y, image.Pixels[y * image.Width + x]);
     }
 
     void DrawSprite(int left, int top, GameObject obj)
@@ -175,11 +226,11 @@ public sealed class Picture
     /// <summary>The map shows the ground as it was at the start of the level, without craters.</summary>
     void DrawMapGround()
     {
-        int y = 0, columns = 0, highest = 0, mapX = MapLeft;
+        int y = 0, columns = 0, highest = 0, mapX = mapLeft;
         for (int x = 0; x < Rules.MaxX; ++x)
         {
             highest = Math.Max(OriginalGround.Heights[x], highest);
-            if (++columns != MapScaleX)
+            if (++columns != mapScaleX)
                 continue;
             highest /= MapScaleY;
             if (highest == y)
@@ -197,7 +248,7 @@ public sealed class Picture
         }
         for (y = 0; y <= Rules.MaxY / MapScaleY; ++y)
         {
-            Plot(MapLeft, y, Brown);
+            Plot(mapLeft, y, Brown);
             Plot(mapX, y, Brown);
         }
         for (int x = 0; x < Width; ++x)
@@ -205,7 +256,7 @@ public sealed class Picture
     }
 
     void DrawMapObject(GameObject obj) => Plot(
-        MapLeft + (Math.Clamp(obj.X.Integer, 0, Rules.MaxX - 1) + obj.Width / 2) / MapScaleX,
+        mapLeft + (Math.Clamp(obj.X.Integer, 0, Rules.MaxX - 1) + obj.Width / 2) / mapScaleX,
         (Math.Clamp(obj.Y.Integer, 0, Rules.MaxY - 1) - obj.Height / 2) / MapScaleY,
         ColourNumber(obj.Colour));
 
