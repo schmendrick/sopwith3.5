@@ -32,12 +32,19 @@ Normative single-player tapes:
 | **`computer.tape`** | Vs-computer AI paths |
 | **`full.tape`** | Broad coverage |
 
-**`run-tests.ps1` does not** run engine playback on these files. Automation:
+**`run-tests.ps1` does not** run engine playback on these files. Use **`run-golden-tapes.ps1`** (`sopwith3/scripts/replay/`):
+
+- Run with **no arguments** to print usage.
+- **`-All`** runs all four tapes (missing `.tape` files are skipped per stem). **`computer`** playback uses **`-c -i -q`** (vs computer); **bomb**, **bird**, **full** use **`-s -i -q`**.
+- **`-Single <bomb|bird|computer|full>`** runs one fixture with the same rules.
 
 ```powershell
 cd sopwith3
-.\scripts\replay\run-golden-tapes.ps1 -TapeDirectory <folder_containing_bomb.tape>
-# Default compares two successive `bomb.<n>.sidecar` emissions. Full playbacks can take a long time.
+.\scripts\replay\run-golden-tapes.ps1                    # prints help
+.\scripts\replay\run-golden-tapes.ps1 -All               # all four (cwd = tape dir unless -TapeDirectory)
+.\scripts\replay\run-golden-tapes.ps1 -Single bomb
+.\scripts\replay\run-golden-tapes.ps1 -All -TapeDirectory <folder_with_tapes>
+# Full playbacks can take a long time.
 ```
 
 If a run seems stuck, check whether the current **`basename.<n>.sidecar`** file is **still growing** on disk (e.g. refresh size in Explorer or `Get-Item`). Growing size means frames are still being written—the run is progressing, not hung.

@@ -1,55 +1,94 @@
 <#
 .SYNOPSIS
-  Golden tape repeatability helper: two playback passes per tape, compare raw bytes of successive sidecars.
+  Golden tape repeatability: two playback passes per tape, compare raw bytes of successive sidecars.
 
 .DESCRIPTION
-  Locates sopwith3.exe, runs playback twice per configured tape token from -TapeDirectory, then binary-compares
-  the two newly emitted basename.<n>.sidecar files. Default tape set is bomb only (quick smoke).
+  Locates sopwith3.exe, runs playback twice per tape, then binary-compares the two new basename.<n>.sidecar files.
 
-  SKIPs with a clear message when the executable or required .tape files are missing (no CI failure for absent fixtures).
+  **Invocation (required)** — pass **-All** or **-Single** <target>:
 
-  **Runtime**: each full tape playback runs the game to completion; a pass can take a long wall-clock time even when
-  things are working—this is not necessarily a hang.
+  - **-All** — runs the four Phase 2B fixtures: `bomb`, `bird`, `computer`, `full`.
+    `computer` uses **-c** (vs computer); the others use **-s** (single expert). All use **-i -q** as well.
+  - **-Single** <target> — runs one of: `bomb`, `bird`, `computer`, `full` with the same rules as -All.
 
-  **Still unsure?** Watch the active sidecar (`basename.<n>.sidecar` path printed in replay logs or beside the `.tape`).
-  If that file's size keeps increasing over time, the simulation is advancing and writing frames—you are **not** hung.
+  Run with **no arguments** to print usage. Optional: **-TapeDirectory** (defaults to current directory),
+  **-RepoRoot**, **-ExePath**.
 
-  See docs/replay-usage.md for -v token normalization (e.g. -vbomb opens bomb.tape).
+  **Runtime**: full playbacks can take a long time. If the active `.sidecar` file keeps growing, progress is OK.
 
-  Token / step matrix for harness-style work: `specs/003-phase2b-determinism-prereqs/quickstart.md` and `tools/README.md`.
-
-.PARAMETER RepoRoot
-  Repository root (folder containing sopwith3\sopwith3.exe after build). Defaults to two levels above this script.
-
-.PARAMETER ExePath
-  Override path to sopwith3.exe.
-
-.PARAMETER TapeDirectory
-  Directory containing *.tape files (working directory for both runs).
-
-.PARAMETER TapeTokens
-  Basenames without extension, e.g. bomb, bird. Default: bomb.
-
-.PARAMETER ExtraArgs
-  Additional arguments after the replay token (default: single-player expert + IBM keyboard + quiet sound per project docs).
-
-.EXAMPLE
-  .\run-golden-tapes.ps1 -TapeDirectory D:\fixtures\sopwith-tapes
+  See docs/replay-usage.md for -v tokens. Fixtures: specs/003-phase2b-determinism-prereqs/quickstart.md
 #>
 param(
+  [switch] $All,
+  [string] $Single = "",
   [string] $RepoRoot = "",
   [string] $ExePath = "",
-  [string] $TapeDirectory = "",
-  [string[]] $TapeTokens = @("bomb"),
-  [string[]] $ExtraArgs = @("-s", "-i", "-q")
+  [string] $TapeDirectory = ""
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+$GoldenTapes = @("bomb", "bird", "computer", "full")
+
+function Show-GoldenTapeHelp {
+  Write-Host @"
+Golden tape repeatability (two runs, compare new sidecar pair; computer uses -c, others -s)
+
+  .\run-golden-tapes.ps1 -All [-TapeDirectory <dir>]
+      Run bomb, bird, computer, full (missing .tape files are skipped).
+
+  .\run-golden-tapes.ps1 -Single <bomb|bird|computer|full> [-TapeDirectory <dir>]
+      Run one fixture. `computer` is played with -c -i -q; others with -s -i -q.
+
+  .\run-golden-tapes.ps1 [-ExePath <path>] [-RepoRoot <path>]
+      Optional overrides; -TapeDirectory defaults to the current directory.
+
+Examples:
+  cd <folder_with_tape_files>
+  .\scripts\replay\run-golden-tapes.ps1 -All
+  .\scripts\replay\run-golden-tapes.ps1 -Single computer
+"@
+}
+
+function Get-ExtraArgsForToken {
+  param([string] $Token)
+  if ($Token -eq "computer") {
+    return @("-c", "-i", "-q")
+  }
+  return @("-s", "-i", "-q")
+}
+
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $RepoRoot) {
   $RepoRoot = Split-Path -Parent (Split-Path -Parent $scriptDir)
+}
+
+if (-not $All -and [string]::IsNullOrWhiteSpace($Single)) {
+  Show-GoldenTapeHelp
+  exit 0
+}
+
+if ($All -and -not [string]::IsNullOrWhiteSpace($Single)) {
+  Write-Error "Use either -All or -Single, not both."
+  exit 1
+}
+
+[string[]] $TapeTokens = @()
+if ($All) {
+  $TapeTokens = $GoldenTapes
+}
+else {
+  $t = $Single.Trim().ToLowerInvariant()
+  $match = $false
+  foreach ($g in $GoldenTapes) {
+    if ($g -eq $t) { $match = $true; break }
+  }
+  if (-not $match) {
+    Write-Error "Unknown -Single target '$t'. Use one of: $($GoldenTapes -join ', ')."
+    exit 1
+  }
+  $TapeTokens = @($t)
 }
 
 function Resolve-Exe {
@@ -93,8 +132,7 @@ if (-not $exe) {
 }
 
 if (-not $TapeDirectory) {
-  Write-Host "[SKIP] Golden tape repeatability: -TapeDirectory not set (no directory containing .tape files)."
-  exit 0
+  $TapeDirectory = (Get-Location).Path
 }
 
 if (-not (Test-Path -LiteralPath $TapeDirectory)) {
@@ -112,8 +150,9 @@ foreach ($token in $TapeTokens) {
     continue
   }
 
+  $extraArgs = Get-ExtraArgsForToken -Token $token
   $before = Get-MaxSidecarIndex -Dir $tapeDirFull -Stem $token
-  $argList = @("-v$token") + $ExtraArgs
+  $argList = @("-v$token") + $extraArgs
   Write-Host "Run 1: $exe $($argList -join ' ')  (cwd=$tapeDirFull)"
   $p1 = Start-Process -FilePath $exe -ArgumentList $argList -WorkingDirectory $tapeDirFull -Wait -PassThru -NoNewWindow
   if ($p1.ExitCode -ne 0) {
